@@ -8,13 +8,14 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
-      --bg: #f4f6f8;
-      --surface: #ffffff;
-      --primary: #1b4332;
-      --primary-light: #2d6a4f;
-      --accent: #d97706;
-      --text: #1f2937;
-      --muted: #6b7280;
+      :root {
+  --bg: #f4f7f5;          /* Fondo general suave */
+  --surface: #ffffff;     /* Tarjetas blancas */
+  --primary: #14532d;     /* Verde corporativo principal (botones y títulos) */
+  --primary-light: #dcfce7; /* Verde claro de resaltado */
+  --accent: #d97706;      /* Acento secundario (dorado/ámbar) */
+  --text: #1e293b;        /* Texto principal oscuro */
+  --muted: #64748b;       /* Subtítulos y etiquetas */
       --border: #e5e7eb;
       --danger: #dc2626;
       --success: #16a34a;
@@ -202,7 +203,8 @@
 
   <!-- PANTALLA DE LOGIN / REGISTRO -->
   <div id="authSection" class="auth-container">
-    <h1>PorciCostos Pro</h1>
+    <img src="./logo.png" alt="Ganadero Inteligente" style="height: 64px; width: auto; margin: 0 auto 12px; display: block; object-fit: contain;">
+<h1>PorciCostos Pro</h1>
     <p>Estructura técnica de costos porcinos: Lechón Desteto y Kg en Pie.</p>
 
     <div class="form-group">
@@ -226,7 +228,13 @@
   <div id="appSection" class="hidden">
     <header>
       <div class="brand">
-        <h2>PorciCostos Pro</h2>
+        <div style="display: flex; align-items: center; gap: 10px;">
+  <img src="./logo.png" alt="Logo" style="height: 36px; width: auto; border-radius: 6px;">
+  <div>
+    <h2 style="margin: 0; font-size: 1.1rem;">PorciCostos Pro</h2>
+    <small style="color: var(--muted);">Ganadero Inteligente · Costos Porcinos</small>
+  </div>
+</div>
         <span id="planBadge" class="badge badge-free">Plan Gratis</span>
         <span id="saveStatus" class="save-status">Sincronizado ✓</span>
       </div>
