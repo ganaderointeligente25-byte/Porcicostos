@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PorciCostos Pro — Calculadora de Costos Porcinos</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --primary: #1b4332;
+      --primary-light: #2d6a4f;
+      --accent: #d97706;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    /* Config Banner & Auth Screen */
+    .config-banner {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 0.75rem 1.25rem;
+      font-size: 0.88rem;
+      border-bottom: 1px solid #fcd34d;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .auth-container {
+      max-width: 420px;
+      margin: 4rem auto;
+      background: var(--surface);
+      padding: 2rem;
+      border-radius: var(--radius);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+    .auth-container h1 { font-size: 1.4rem; color: var(--primary); margin-bottom: 0.25rem; }
+    .auth-container p { font-size: 0.9rem; color: var(--muted); margin-bottom: 1.25rem; }
+    .form-group { margin-bottom: 1rem; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.3rem; color: #374151; }
+    input, select {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(45,106,79,0.12); }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: 0.15s ease;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary:hover { background: var(--primary-light); }
+    .btn-secondary { background: #eef2f6; color: var(--text); }
+    .btn-secondary:hover { background: #e2e8f0; }
+    .btn-pro { background: var(--accent); color: #fff; }
+    .btn-pro:hover { background: #b45309; }
+    .btn-sm { padding: 0.4rem 0.75rem; font-size: 0.82rem; }
+    .btn-danger-text { background: transparent; color: var(--danger); padding: 0.25rem 0.5rem; }
+
+    /* Topbar */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .brand h2 { font-size: 1.15rem; font-weight: 700; }
+    .badge {
+      font-size: 0.72rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-free { background: rgba(255,255,255,0.18); color: #fff; }
+    .badge-pro { background: var(--accent); color: #fff; }
+    .header-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    .save-status { font-size: 0.8rem; color: #d1fae5; }
+
+    /* Main Layout */
+    .container { max-width: 1280px; margin: 1.5rem auto; padding: 0 1rem; }
+    .farm-bar {
+      background: var(--surface);
+      padding: 1rem 1.25rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .farm-controls { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+    .farm-controls select, .farm-controls input { width: auto; min-width: 190px; }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--surface);
+      padding: 1.15rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+    }
+    .kpi-card.accent { border-left-color: var(--accent); }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-value { font-size: 1.65rem; font-weight: 800; color: var(--text); margin: 0.2rem 0; }
+    .kpi-sub { font-size: 0.82rem; color: var(--muted); }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.6rem 1.1rem;
+      border-radius: 8px;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Panels */
+    .panel {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .panel h3 { font-size: 1.05rem; margin-bottom: 1rem; color: var(--primary); display: flex; justify-content: space-between; align-items: center; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.9rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f9fafb; font-weight: 700; color: #374151; font-size: 0.8rem; }
+    td input, td select { padding: 0.35rem 0.5rem; font-size: 0.85rem; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* Paywall / Locked Overlay */
+    .pro-lock-box {
+      background: #fffbeb;
+      border: 1px dashed #f59e0b;
+      padding: 1.25rem;
+      border-radius: 10px;
+      text-align: center;
+      margin: 1rem 0;
+    }
+    .hidden { display: none !important; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center; z-index: 50; padding: 1rem;
+    }
+    .modal {
+      background: #fff; max-width: 480px; width: 100%; border-radius: var(--radius);
+      padding: 1.5rem; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BANNER DE CONFIGURACIÓN INICIAL -->
+  <div id="configBanner" class="config-banner">
+    <span><strong>Modo Configuración:</strong> Pega tu <code>SUPABASE_URL</code> y <code>SUPABASE_ANON_KEY</code> en el código (o abajo para probar ahora mismo).</span>
+    <button class="btn-secondary btn-sm" onclick="openConfigModal()">Configurar Claves Supabase</button>
+  </div>
+
+  <!-- PANTALLA DE LOGIN / REGISTRO -->
+  <div id="authSection" class="auth-container">
+    <h1>PorciCostos Pro</h1>
+    <p>Estructura técnica de costos porcinos: Lechón Desteto y Kg en Pie.</p>
+
+    <div class="form-group">
+      <label for="authEmail">Correo electrónico</label>
+      <input type="email" id="authEmail" placeholder="productor@granja.com" />
+    </div>
+    <div class="form-group">
+      <label for="authPassword">Contraseña (mínimo 6 caracteres)</label>
+      <input type="password" id="authPassword" placeholder="••••••••" />
+    </div>
+    <div style="display:flex; gap:0.5rem; margin-top:1rem;">
+      <button class="btn-primary" onclick="signIn()">Iniciar Sesión</button>
+      <button class="btn-secondary" style="width:100%;" onclick="signUp()">Crear Cuenta</button>
+    </div>
+    <p id="authMsg" style="margin-top:0.85rem; font-size:0.85rem; color:var(--danger);"></p>
+    <hr style="margin:1.25rem 0; border:none; border-top:1px solid var(--border);" />
+    <button class="btn-secondary" style="width:100%;" onclick="enterDemoMode()">Entrar en Modo Demo Local (sin nube)</button>
+  </div>
+
+  <!-- APLICACIÓN PRINCIPAL -->
+  <div id="appSection" class="hidden">
+    <header>
+      <div class="brand">
+        <h2>PorciCostos Pro</h2>
+        <span id="planBadge" class="badge badge-free">Plan Gratis</span>
+        <span id="saveStatus" class="save-status">Sincronizado ✓</span>
+      </div>
+      <div class="header-actions">
+        <button id="upgradeBtn" class="btn-pro btn-sm" onclick="openUpgradeModal()">Activar Plan Pro ($12/mes)</button>
+        <button class="btn-secondary btn-sm" onclick="exportCSV()">Exportar CSV</button>
+        <button class="btn-secondary btn-sm" onclick="signOut()">Salir</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- SELECTOR DE GRANJA / BANDA -->
+      <div class="farm-bar">
+        <div class="farm-controls">
+          <div>
+            <label>Granja / Escenario</label>
+            <select id="farmSelect" onchange="selectFarm(this.value)"></select>
+          </div>
+          <div>
+            <label>Nombre de Granja</label>
+            <input type="text" id="farmNameInput" onchange="updateFarmMeta()" />
+          </div>
+          <div>
+            <label>Banda / Lote</label>
+            <input type="text" id="batchNameInput" onchange="updateFarmMeta()" />
+          </div>
+        </div>
+        <div>
+          <button class="btn-primary btn-sm" onclick="createNewFarm()">+ Nueva Granja (Pro)</button>
+        </div>
+      </div>
+
+      <!-- TARJETAS DE RESULTADOS CLAVE -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Costo Lechón Desteto (Sitio 1)</div>
+          <div class="kpi-value" id="kpiDestetoCost">$0.00</div>
+          <div class="kpi-sub" id="kpiDestetoSub">Precio sugerido: $0.00 | Destetos: 0</div>
+        </div>
+        <div class="kpi-card accent">
+          <div class="kpi-label">Costo Kg Carne en Pie (Sitios 1–3)</div>
+          <div class="kpi-value" id="kpiKgPieCost">$0.00 / kg</div>
+          <div class="kpi-sub" id="kpiKgPieSub">Cerdo terminado: $0.00 | Precio sug: $0.00/kg</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Inversión Total del Lote / Banda</div>
+          <div class="kpi-value" id="kpiBatchTotal">$0.00</div>
+          <div class="kpi-sub" id="kpiPigsSold">Cerdos efectivos a venta: 0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Eficiencia Reproductiva (Sitio 1)</div>
+          <div class="kpi-value" id="kpiPha">2.43 P.H.A.</div>
+          <div class="kpi-sub" id="kpiDnp">DNP: 17.0 días | Dest/Hembra/Año: 0</div>
+        </div>
+      </div>
+
+      <!-- PESTAÑAS -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tab-sitio1', this)">1. Sitio 1: Lechón Desteto</button>
+        <button class="tab-btn" onclick="switchTab('tab-ceba', this)">2. Sitios 2–3: Kg Carne en Pie</button>
+        <button class="tab-btn" onclick="switchTab('tab-insumos', this)">3. Inventario: Alimentos, Sanidad y MO</button>
+        <button class="tab-btn" onclick="switchTab('tab-resumen', this)">4. Análisis Gráfico</button>
+      </div>
+
+      <!-- TAB 1: SITIO 1 -->
+      <div id="tab-sitio1" class="panel">
+        <h3>Parámetros Reproductivos y de Destete (Sitio 1)</h3>
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Madres en la Banda</label>
+            <input type="number" step="1" id="p_madres" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Gestación (días)</label>
+            <input type="number" step="1" id="p_gestacion_dias" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Lactancia (días)</label>
+            <input type="number" step="1" id="p_lactancia_dias" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Días Abiertos / IDC (días)</label>
+            <input type="number" step="1" id="p_idc_dias" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Cálculo de Lechones Destetados</label>
+            <select id="weanedModeSelect" onchange="onParamInput()">
+              <option value="calculated">Automático (Madres × Nacidos × Superv.)</option>
+              <option value="direct">Ingreso Directo por Banda</option>
+            </select>
+          </div>
+          <div class="form-group" id="directWeanedGroup">
+            <label>Lechones Destetados por Banda (Directo)</label>
+            <input type="number" step="0.1" id="directWeanedInput" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Nacidos Vivos / Parto</label>
+            <input type="number" step="0.1" id="p_nacidos_vivos" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Mortalidad en Lactancia (%)</label>
+            <input type="number" step="0.1" id="p_mortalidad_lactancia" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Vida Útil Cerda (Partos)</label>
+            <input type="number" step="1" id="p_vida_util_partos" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Valor Cerda Reemplazo ($)</label>
+            <input type="number" step="1" id="p_valor_cerda" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Peso Descarte (kg)</label>
+            <input type="number" step="1" id="p_peso_descarte_kg" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Precio Descarte ($/kg)</label>
+            <input type="number" step="0.01" id="p_precio_descarte_kg" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Otros Insumos / Imprevistos (%)</label>
+            <input type="number" step="0.1" id="p_otros_insumos_pct" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Margen de Venta Desteto (%)</label>
+            <input type="number" step="0.5" id="p_margen_desteto_pct" oninput="onParamInput()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: SITIOS 2 Y 3 -->
+      <div id="tab-ceba" class="panel hidden">
+        <h3>Parámetros de Levante, Ceba y Venta en Pie (Sitios 2–3)</h3>
+        <div id="cebaProLock" class="pro-lock-box hidden">
+          <strong>Función del Plan Pro:</strong> En el Plan Gratis puedes visualizar el cálculo base de Ceba y Kg en Pie. Activa el <strong>Plan Pro</strong> para editar pesos de salida, mortalidad en engorde y guardar tus simulaciones.
+          <br/><br/>
+          <button class="btn-pro btn-sm" onclick="openUpgradeModal()">Desbloquear Edición Completa</button>
+        </div>
+        <div class="grid-3" id="cebaFieldsWrap">
+          <div class="form-group">
+            <label>Origen del Lechón Desteto</label>
+            <select id="buyExternalSelect" onchange="onParamInput()">
+              <option value="false">Producido en Granja (Costo Sitio 1)</option>
+              <option value="true">Comprado Externo ($/lechón)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Precio Compra Lechón Externo ($)</label>
+            <input type="number" step="0.5" id="externalPigletInput" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Mortalidad en Precebo y Ceba (%)</label>
+            <input type="number" step="0.1" id="p_mortalidad_ceba_pct" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Peso Promedio Salida a Mercado (kg)</label>
+            <input type="number" step="0.5" id="p_peso_salida_kg" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Margen Deseado en Venta en Pie (%)</label>
+            <input type="number" step="0.5" id="p_margen_pie_pct" oninput="onParamInput()" />
+          </div>
+          <div class="form-group">
+            <label>Precio Referencia Mercado ($/kg en pie)</label>
+            <input type="number" step="0.01" id="p_precio_mercado_kg_pie" oninput="onParamInput()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: INVENTARIO EDITABLE -->
+      <div id="tab-insumos" class="panel hidden">
+        <h3>
+          <span>Inventario Editable de Alimentos, Sanidad, Genética y Servicios</span>
+          <button class="btn-primary btn-sm" onclick="addInputRow()">+ Agregar Ítem</button>
+        </h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Etapa</th>
+                <th>Rubro</th>
+                <th>Concepto / Insumo</th>
+                <th class="num">Costo Envase/Saco ($)</th>
+                <th class="num">Unidades/Envase</th>
+                <th class="num">Uso en Banda</th>
+                <th class="num">Costo Anual (MO)</th>
+                <th class="num">Subtotal Banda ($)</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="inputsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 4: GRÁFICO -->
+      <div id="tab-resumen" class="panel hidden">
+        <h3>Distribución de Costos por Rubro (Lote Completo)</h3>
+        <div class="grid-2">
+          <div style="max-width:380px; margin:0 auto;">
+            <canvas id="costChart"></canvas>
+          </div>
+          <div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Rubro</th>
+                  <th class="num">Sitio 1 (Destete)</th>
+                  <th class="num">Sitios 2–3 (Ceba)</th>
+                  <th class="num">Total Banda</th>
+                </tr>
+              </thead>
+              <tbody id="summaryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIGURACIÓN SUPABASE -->
+  <div id="configModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 style="margin-bottom:0.5rem;">Conectar con tu Proyecto Supabase</h3>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:1rem;">
+        Encuentra estos datos en <strong>Supabase → Project Settings → API</strong>.
+      </p>
+      <div class="form-group">
+        <label>Project URL</label>
+        <input type="text" id="cfgUrl" placeholder="https://xxxxxxxx.supabase.co" />
+      </div>
+      <div class="form-group">
+        <label>Anon Public Key</label>
+        <input type="text" id="cfgKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." />
+      </div>
+      <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+        <button class="btn-secondary" onclick="closeModal('configModal')">Cancelar</button>
+        <button class="btn-primary" style="width:auto;" onclick="saveSupabaseConfig()">Guardar y Conectar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SUSCRIPCIÓN PRO -->
+  <div id="upgradeModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 style="margin-bottom:0.5rem; color:var(--accent);">Actualizar a PorciCostos Pro</h3>
+      <p style="font-size:0.9rem; margin-bottom:0.75rem;">
+        Desbloquea granjas ilimitadas para tus asesorías, edición completa de ceba (kg en pie) y guardado en la nube.
+      </p>
+      <ul style="font-size:0.86rem; margin-left:1.25rem; margin-bottom:1rem; color:#374151;">
+        <li>Múltiples granjas y bandas por cliente</li>
+        <li>Simulador completo de Kg de Carne en Pie</li>
+        <li>Inventario ilimitado de vacunas, alimentos y servicios</li>
+      </ul>
+      <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+        <button class="btn-secondary" onclick="closeModal('upgradeModal')">Cerrar</button>
+        <a id="paymentLinkBtn" href="https://buy.stripe.com/TU_ENLACE_DE_PAGO" target="_blank" style="text-decoration:none;">
+          <button class="btn-pro" type="button">Suscribirme ($12/mes)</button>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CREDENCIALES DE SUPABASE (Pega aquí tus claves reales al publicar)
+    // =========================================================================
+    const DEFAULT_SUPABASE_URL = localStorage.getItem('sb_url') || 'TU_SUPABASE_URL';
+    const DEFAULT_SUPABASE_ANON_KEY = localStorage.getItem('sb_key') || 'TU_SUPABASE_ANON_KEY';
+
+    let supabaseClient = null;
+    let currentUser = null;
+    let userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
+    let farms = [];
+    let currentFarm = null;
+    let farmInputs = [];
+    let demoMode = false;
+    let saveTimer = null;
+    let chartInstance = null;
+
+    function initSupabase() {
+      if (DEFAULT_SUPABASE_URL.startsWith('http') && DEFAULT_SUPABASE_ANON_KEY.length > 20) {
+        supabaseClient = window.supabase.createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY);
+        document.getElementById('configBanner').classList.add('hidden');
+        checkSession();
+      }
+    }
+
+    function openConfigModal() {
+      document.getElementById('cfgUrl').value = DEFAULT_SUPABASE_URL.startsWith('http') ? DEFAULT_SUPABASE_URL : '';
+      document.getElementById('cfgKey').value = DEFAULT_SUPABASE_ANON_KEY.length > 20 ? DEFAULT_SUPABASE_ANON_KEY : '';
+      document.getElementById('configModal').classList.remove('hidden');
+    }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openUpgradeModal() { document.getElementById('upgradeModal').classList.remove('hidden'); }
+
+    function saveSupabaseConfig() {
+      const url = document.getElementById('cfgUrl').value.trim();
+      const key = document.getElementById('cfgKey').value.trim();
+      localStorage.setItem('sb_url', url);
+      localStorage.setItem('sb_key', key);
+      location.reload();
+    }
+
+    // =========================================================================
+    // 2. AUTENTICACIÓN Y MODO DEMO LOCAL
+    // =========================================================================
+    async function checkSession() {
+      if (!supabaseClient) return;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session?.user) {
+        currentUser = session.user;
+        await loadUserData();
+      }
+    }
+
+    async function signIn() {
+      if (!supabaseClient) return alert('Primero configura tu URL y Key de Supabase o usa el Modo Demo.');
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) { document.getElementById('authMsg').textContent = error.message; return; }
+      currentUser = data.user;
+      await loadUserData();
+    }
+
+    async function signUp() {
+      if (!supabaseClient) return alert('Primero configura tu URL y Key de Supabase o usa el Modo Demo.');
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) { document.getElementById('authMsg').textContent = error.message; return; }
+      document.getElementById('authMsg').style.color = 'var(--success)';
+      document.getElementById('authMsg').textContent = 'Cuenta creada. Revisa tu correo o inicia sesión.';
+    }
+
+    async function signOut() {
+      if (supabaseClient && !demoMode) await supabaseClient.auth.signOut();
+      location.reload();
+    }
+
+    function enterDemoMode() {
+      demoMode = true;
+      userProfile = { plan_tier: 'pro', subscription_status: 'active' };
+      const savedDemo = localStorage.getItem('porci_demo_data');
+      if (savedDemo) {
+        const parsed = JSON.parse(savedDemo);
+        farms = parsed.farms;
+        farmInputs = parsed.farmInputs;
+      } else {
+        farms = [{
+          id: 'demo-farm-1',
+          name: 'Agrícola La Reina (Demo)',
+          batch_name: 'Banda 01',
+          weaned_mode: 'direct',
+          direct_weaned_per_batch: 248,
+          buy_external_piglets: false,
+          external_piglet_cost: 50,
+          params: {
+            madres: 18, gestacion_dias: 115, lactancia_dias: 28, idc_dias: 7,
+            vida_util_partos: 6, nacidos_vivos: 14, mortalidad_lactancia: 0.10,
+            tasa_paricion: 0.88, valor_cerda: 800, peso_descarte_kg: 250,
+            precio_descarte_kg: 1.60, otros_insumos_pct: 0.03, margen_desteto_pct: 0.25,
+            mortalidad_ceba_pct: 0.03, peso_salida_kg: 105, margen_pie_pct: 0.25,
+            precio_mercado_kg_pie: 2.40
+          }
+        }];
+        farmInputs = getDefaultSeedInputs('demo-farm-1');
+      }
+      showApp();
+      selectFarm(farms[0].id);
+    }
+
+    function getDefaultSeedInputs(farmId) {
+      const rows = [
+        ['sitio1_desteto', 'alimento', 'Alimento Gestación (18 madres)', 32.00, 1, 103.50, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'alimento', 'Alimento Lactante (18 madres)', 34.00, 1, 75.60, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'alimento', 'Preiniciador Fase 3', 70.00, 1, 32.55, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'genetica', 'Kits de Inseminación', 25.00, 1, 54, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'sanidad', 'E. coli / Clostridium (Madres)', 90.00, 50, 36, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'sanidad', 'Triple Reproductiva (Madres)', 190.00, 50, 18, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'sanidad', 'Fenbendazol 10% (Madres)', 50.00, 50, 18, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'sanidad', 'Vigantol ADE3 (Madres)', 50.00, 25, 18, 'per_batch_stage', 0, 4082],
+        ['sitios2_3_ceba', 'alimento', 'Alimento Inicio', 35.00, 1, 161.20, 'per_batch_stage', 0, 4082],
+        ['sitios2_3_ceba', 'alimento', 'Alimento Desarrollo / Engorde', 35.00, 1, 1022.38, 'per_batch_stage', 0, 4082],
+        ['sitios2_3_ceba', 'sanidad', 'Micoplasma - Circovirus', 120.00, 50, 248, 'per_batch_stage', 0, 4082],
+        ['sitios2_3_ceba', 'sanidad', 'E. coli (Lechones)', 38.20, 50, 496, 'per_batch_stage', 0, 4082],
+        ['sitios2_3_ceba', 'sanidad', 'Pleuroneumonía APP BACAP', 40.10, 50, 496, 'per_batch_stage', 0, 4082],
+        ['sitios2_3_ceba', 'sanidad', 'Estreptococo', 37.72, 50, 496, 'per_batch_stage', 0, 4082],
+        ['sitios2_3_ceba', 'sanidad', 'PPC (Cólera Porcino)', 29.00, 50, 248, 'per_batch_stage', 0, 4082],
+        ['sitios2_3_ceba', 'sanidad', 'Albendazol 10%', 60.00, 50, 248, 'per_batch_stage', 0, 4082],
+        ['sitios2_3_ceba', 'sanidad', 'Modificador Orgánico', 25.00, 100, 744, 'per_batch_stage', 0, 4082],
+        ['sitios2_3_ceba', 'sanidad', 'Ferrovit (Hierro)', 16.00, 50, 248, 'per_batch_stage', 0, 4082],
+        ['sitios2_3_ceba', 'mano_obra_servicios', 'Operadores Sitio 1, 2 y 3', 0, 1, 1, 'annual_diluted', 29200, 4082],
+        ['sitios2_3_ceba', 'mano_obra_servicios', 'Veterinario (Visitas)', 0, 1, 1, 'annual_diluted', 600, 4082],
+        ['sitios2_3_ceba', 'mano_obra_servicios', 'Asesor Técnico', 0, 1, 1, 'annual_diluted', 1200, 4082],
+        ['sitios2_3_ceba', 'mano_obra_servicios', 'Contador', 0, 1, 1, 'annual_diluted', 4380, 4082],
+        ['sitios2_3_ceba', 'mano_obra_servicios', 'Gerente', 0, 1, 1, 'annual_diluted', 7300, 4082]
+      ];
+      return rows.map((r, idx) => ({
+        id: 'inp-' + idx + '-' + Math.random().toString(36).slice(2, 6),
+        farm_id: farmId,
+        stage: r[0], category: r[1], name: r[2],
+        package_cost: r[3], package_units: r[4], units_used: r[5],
+        cost_basis: r[6], annual_cost: r[7], annual_pigs_divisor: r[8]
+      }));
+    }
+
+    // =========================================================================
+    // 3. CARGA Y GUARDADO EN SUPABASE
+    // =========================================================================
+    async function loadUserData() {
+      const { data: prof } = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).single();
+      if (prof) userProfile = prof;
+
+      const { data: userFarms } = await supabaseClient.from('farms').select('*').order('created_at');
+      farms = userFarms || [];
+      showApp();
+      if (farms.length > 0) await selectFarm(farms[0].id);
+    }
+
+    function showApp() {
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('appSection').classList.remove('hidden');
+
+      const isPro = userProfile.plan_tier === 'pro';
+      const badge = document.getElementById('planBadge');
+      badge.textContent = isPro ? 'Plan Pro Activo' : 'Plan Gratis';
+      badge.className = 'badge ' + (isPro ? 'badge-pro' : 'badge-free');
+      if (isPro) document.getElementById('upgradeBtn').classList.add('hidden');
+
+      // Bloqueo visual en Sitio 2-3 para plan gratis
+      document.getElementById('cebaProLock').classList.toggle('hidden', isPro);
+      document.querySelectorAll('#cebaFieldsWrap input, #cebaFieldsWrap select').forEach(el => {
+        el.disabled = !isPro;
+      });
+
+      renderFarmSelector();
+    }
+
+    function renderFarmSelector() {
+      const sel = document.getElementById('farmSelect');
+      sel.innerHTML = farms.map(f => `<option value="${f.id}">${f.name} — ${f.batch_name}</option>`).join('');
+      if (currentFarm) sel.value = currentFarm.id;
+    }
+
+    async function selectFarm(farmId) {
+      currentFarm = farms.find(f => f.id === farmId);
+      if (!currentFarm) return;
+
+      if (!demoMode && supabaseClient) {
+        const { data: inputs } = await supabaseClient
+          .from('farm_inputs')
+          .select('*')
+          .eq('farm_id', farmId)
+          .order('sort_order');
+        farmInputs = inputs || [];
+      }
+
+      populateForm();
+      renderInputsTable();
+      recalculate();
+    }
+
+    async function createNewFarm() {
+      if (userProfile.plan_tier !== 'pro' && farms.length >= 1) {
+        openUpgradeModal();
+        return;
+      }
+      const name = prompt('Nombre de la nueva granja o cliente:', 'Granja Nueva');
+      if (!name) return;
+
+      if (demoMode) {
+        const nf = { ...JSON.parse(JSON.stringify(currentFarm)), id: 'demo-' + Date.now(), name };
+        farms.push(nf);
+        renderFarmSelector();
+        selectFarm(nf.id);
+        return;
+      }
+
+      const { data: nf, error } = await supabaseClient.from('farms').insert({
+        user_id: currentUser.id,
+        name,
+        batch_name: 'Banda 01'
+      }).select().single();
+
+      if (error) { alert(error.message); return; }
+      farms.push(nf);
+      renderFarmSelector();
+      await selectFarm(nf.id);
+    }
+
+    function populateForm() {
+      const p = currentFarm.params;
+      document.getElementById('farmNameInput').value = currentFarm.name;
+      document.getElementById('batchNameInput').value = currentFarm.batch_name;
+      document.getElementById('weanedModeSelect').value = currentFarm.weaned_mode || 'calculated';
+      document.getElementById('directWeanedInput').value = currentFarm.direct_weaned_per_batch ?? 248;
+      document.getElementById('buyExternalSelect').value = String(Boolean(currentFarm.buy_external_piglets));
+      document.getElementById('externalPigletInput').value = currentFarm.external_piglet_cost ?? 50;
+
+      document.getElementById('p_madres').value = p.madres;
+      document.getElementById('p_gestacion_dias').value = p.gestacion_dias;
+      document.getElementById('p_lactancia_dias').value = p.lactancia_dias;
+      document.getElementById('p_idc_dias').value = p.idc_dias;
+      document.getElementById('p_nacidos_vivos').value = p.nacidos_vivos;
+      document.getElementById('p_mortalidad_lactancia').value = (p.mortalidad_lactancia * 100).toFixed(1);
+      document.getElementById('p_vida_util_partos').value = p.vida_util_partos;
+      document.getElementById('p_valor_cerda').value = p.valor_cerda;
+      document.getElementById('p_peso_descarte_kg').value = p.peso_descarte_kg;
+      document.getElementById('p_precio_descarte_kg').value = p.precio_descarte_kg;
+      document.getElementById('p_otros_insumos_pct').value = (p.otros_insumos_pct * 100).toFixed(1);
+      document.getElementById('p_margen_desteto_pct').value = (p.margen_desteto_pct * 100).toFixed(1);
+
+      document.getElementById('p_mortalidad_ceba_pct').value = (p.mortalidad_ceba_pct * 100).toFixed(1);
+      document.getElementById('p_peso_salida_kg').value = p.peso_salida_kg;
+      document.getElementById('p_margen_pie_pct').value = (p.margen_pie_pct * 100).toFixed(1);
+      document.getElementById('p_precio_mercado_kg_pie').value = p.precio_mercado_kg_pie;
+    }
+
+    function onParamInput() {
+      const p = currentFarm.params;
+      currentFarm.weaned_mode = document.getElementById('weanedModeSelect').value;
+      currentFarm.direct_weaned_per_batch = parseFloat(document.getElementById('directWeanedInput').value) || 0;
+      currentFarm.buy_external_piglets = document.getElementById('buyExternalSelect').value === 'true';
+      currentFarm.external_piglet_cost = parseFloat(document.getElementById('externalPigletInput').value) || 0;
+
+      p.madres = parseFloat(document.getElementById('p_madres').value) || 1;
+      p.gestacion_dias = parseFloat(document.getElementById('p_gestacion_dias').value) || 115;
+      p.lactancia_dias = parseFloat(document.getElementById('p_lactancia_dias').value) || 28;
+      p.idc_dias = parseFloat(document.getElementById('p_idc_dias').value) || 7;
+      p.nacidos_vivos = parseFloat(document.getElementById('p_nacidos_vivos').value) || 0;
+      p.mortalidad_lactancia = (parseFloat(document.getElementById('p_mortalidad_lactancia').value) || 0) / 100;
+      p.vida_util_partos = parseFloat(document.getElementById('p_vida_util_partos').value) || 1;
+      p.valor_cerda = parseFloat(document.getElementById('p_valor_cerda').value) || 0;
+      p.peso_descarte_kg = parseFloat(document.getElementById('p_peso_descarte_kg').value) || 0;
+      p.precio_descarte_kg = parseFloat(document.getElementById('p_precio_descarte_kg').value) || 0;
+      p.otros_insumos_pct = (parseFloat(document.getElementById('p_otros_insumos_pct').value) || 0) / 100;
+      p.margen_desteto_pct = (parseFloat(document.getElementById('p_margen_desteto_pct').value) || 0) / 100;
+
+      p.mortalidad_ceba_pct = (parseFloat(document.getElementById('p_mortalidad_ceba_pct').value) || 0) / 100;
+      p.peso_salida_kg = parseFloat(document.getElementById('p_peso_salida_kg').value) || 1;
+      p.margen_pie_pct = (parseFloat(document.getElementById('p_margen_pie_pct').value) || 0) / 100;
+      p.precio_mercado_kg_pie = parseFloat(document.getElementById('p_precio_mercado_kg_pie').value) || 0;
+
+      recalculate();
+      scheduleSaveFarm();
+    }
+
+    function updateFarmMeta() {
+      currentFarm.name = document.getElementById('farmNameInput').value;
+      currentFarm.batch_name = document.getElementById('batchNameInput').value;
+      renderFarmSelector();
+      scheduleSaveFarm();
+    }
+
+    function scheduleSaveFarm() {
+      document.getElementById('saveStatus').textContent = 'Guardando...';
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        if (demoMode) {
+          localStorage.setItem('porci_demo_data', JSON.stringify({ farms, farmInputs }));
+          document.getElementById('saveStatus').textContent = 'Guardado local ✓';
+          return;
+        }
+        const { error } = await supabaseClient.from('farms').update({
+          name: currentFarm.name,
+          batch_name: currentFarm.batch_name,
+          weaned_mode: currentFarm.weaned_mode,
+          direct_weaned_per_batch: currentFarm.direct_weaned_per_batch,
+          buy_external_piglets: currentFarm.buy_external_piglets,
+          external_piglet_cost: currentFarm.external_piglet_cost,
+          params: currentFarm.params,
+          updated_at: new Date().toISOString()
+        }).eq('id', currentFarm.id);
+        document.getElementById('saveStatus').textContent = error ? 'Error al guardar' : 'Guardado en la nube ✓';
+      }, 700);
+    }
+
+    // =========================================================================
+    // 4. TABLA DE INVENTARIO EDITABLE
+    // =========================================================================
+    function renderInputsTable() {
+      const tbody = document.getElementById('inputsTableBody');
+      const currentRows = farmInputs.filter(i => i.farm_id === currentFarm.id);
+      tbody.innerHTML = currentRows.map((item) => {
+        const sub = computeRowBatchCost(item, getCurrentSoldPigs());
+        return `
+          <tr>
+            <td>
+              <select onchange="updateInputRow('${item.id}', 'stage', this.value)">
+                <option value="sitio1_desteto" ${item.stage === 'sitio1_desteto' ? 'selected' : ''}>Sitio 1 (Destete)</option>
+                <option value="sitios2_3_ceba" ${item.stage === 'sitios2_3_ceba' ? 'selected' : ''}>Sitios 2–3 (Ceba)</option>
+              </select>
+            </td>
+            <td>
+              <select onchange="updateInputRow('${item.id}', 'category', this.value)">
+                <option value="alimento" ${item.category === 'alimento' ? 'selected' : ''}>Alimento</option>
+                <option value="sanidad" ${item.category === 'sanidad' ? 'selected' : ''}>Sanidad</option>
+                <option value="genetica" ${item.category === 'genetica' ? 'selected' : ''}>Genética</option>
+                <option value="mano_obra_servicios" ${item.category === 'mano_obra_servicios' ? 'selected' : ''}>Mano Obra / Serv.</option>
+              </select>
+            </td>
+            <td><input type="text" value="${item.name}" onchange="updateInputRow('${item.id}', 'name', this.value)" /></td>
+            <td><input type="number" step="0.01" class="num" value="${item.package_cost}" oninput="updateInputRow('${item.id}', 'package_cost', parseFloat(this.value)||0)" /></td>
+            <td><input type="number" step="0.1" class="num" value="${item.package_units}" oninput="updateInputRow('${item.id}', 'package_units', parseFloat(this.value)||1)" /></td>
+            <td><input type="number" step="0.01" class="num" value="${item.units_used}" oninput="updateInputRow('${item.id}', 'units_used', parseFloat(this.value)||0)" /></td>
+            <td><input type="number" step="1" class="num" value="${item.annual_cost}" oninput="updateInputRow('${item.id}', 'annual_cost', parseFloat(this.value)||0)" /></td>
+            <td class="num"><strong>$${sub.toFixed(2)}</strong></td>
+            <td><button class="btn-danger-text" onclick="deleteInputRow('${item.id}')">✕</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function updateInputRow(id, field, value) {
+      const item = farmInputs.find(i => i.id === id);
+      if (!item) return;
+      item[field] = value;
+      if (field === 'annual_cost' && value > 0) item.cost_basis = 'annual_diluted';
+      recalculate();
+      renderInputsTable();
+
+      if (demoMode) {
+        localStorage.setItem('porci_demo_data', JSON.stringify({ farms, farmInputs }));
+        return;
+      }
+      await supabaseClient.from('farm_inputs').update({
+        [field]: value,
+        cost_basis: item.cost_basis
+      }).eq('id', id);
+    }
+
+    async function addInputRow() {
+      const newItem = {
+        farm_id: currentFarm.id,
+        stage: 'sitios2_3_ceba',
+        category: 'sanidad',
+        name: 'Nuevo Insumo / Servicio',
+        unit_label: 'unidad',
+        package_cost: 20,
+        package_units: 1,
+        units_used: 1,
+        cost_basis: 'per_batch_stage',
+        annual_cost: 0,
+        annual_pigs_divisor: 4082
+      };
+      if (demoMode) {
+        newItem.id = 'inp-' + Date.now();
+        farmInputs.push(newItem);
+        renderInputsTable();
+        recalculate();
+        return;
+      }
+      const { data, error } = await supabaseClient.from('farm_inputs').insert({
+        ...newItem,
+        user_id: currentUser.id
+      }).select().single();
+      if (!error && data) {
+        farmInputs.push(data);
+        renderInputsTable();
+        recalculate();
+      }
+    }
+
+    async function deleteInputRow(id) {
+      farmInputs = farmInputs.filter(i => i.id !== id);
+      renderInputsTable();
+      recalculate();
+      if (!demoMode && supabaseClient) {
+        await supabaseClient.from('farm_inputs').delete().eq('id', id);
+      }
+    }
+
+    // =========================================================================
+    // 5. MOTOR DE CÁLCULO UNIFICADO (LECHÓN DESTETO + KG CARNE EN PIE)
+    // =========================================================================
+    function getWeanedCount() {
+      const p = currentFarm.params;
+      if (currentFarm.weaned_mode === 'direct') return currentFarm.direct_weaned_per_batch;
+      return p.madres * p.nacidos_vivos * (1 - p.mortalidad_lactancia);
+    }
+
+    function getCurrentSoldPigs() {
+      const weaned = getWeanedCount();
+      return weaned * (1 - currentFarm.params.mortalidad_ceba_pct);
+    }
+
+    function computeRowBatchCost(item, soldPigs) {
+      if (item.cost_basis === 'annual_diluted' || item.annual_cost > 0) {
+        const perPigAnnual = item.annual_cost / (item.annual_pigs_divisor || 4082);
+        return perPigAnnual * soldPigs;
+      }
+      const unitCost = item.package_cost / (item.package_units || 1);
+      return unitCost * item.units_used;
+    }
+
+    function recalculate() {
+      if (!currentFarm) return;
+      const p = currentFarm.params;
+      const ciclo = p.gestacion_dias + p.lactancia_dias + p.idc_dias;
+      const pha = 365 / (ciclo || 150);
+      const dnp = Math.max(0, 365 - (pha * (p.gestacion_dias + p.lactancia_dias)));
+      const destetosPorCerdaParto = p.nacidos_vivos * (1 - p.mortalidad_lactancia);
+      const destetosHembraAno = destetosPorCerdaParto * pha;
+
+      const weanedTotal = Math.max(0.01, getWeanedCount());
+      const soldPigs = Math.max(0.01, weanedTotal * (1 - p.mortalidad_ceba_pct));
+
+      // Depreciación de madres por banda
+      const valorDescarte = p.peso_descarte_kg * p.precio_descarte_kg;
+      const depPorParto = Math.max(0, p.valor_cerda - valorDescarte) / (p.vida_util_partos || 1);
+      const depBandaSitio1 = depPorParto * p.madres;
+
+      const currentRows = farmInputs.filter(i => i.farm_id === currentFarm.id);
+      let s1Alimento = 0, s1SanidadGen = 0, s1MO = 0;
+      let s2Alimento = 0, s2SanidadGen = 0, s2MO = 0;
+
+      currentRows.forEach(item => {
+        const cost = computeRowBatchCost(item, soldPigs);
+        if (item.stage === 'sitio1_desteto') {
+          if (item.category === 'alimento') s1Alimento += cost;
+          else if (item.category === 'mano_obra_servicios') s1MO += cost;
+          else s1SanidadGen += cost;
+        } else {
+          if (item.category === 'alimento') s2Alimento += cost;
+          else if (item.category === 'mano_obra_servicios') s2MO += cost;
+          else s2SanidadGen += cost;
+        }
+      });
+
+      const subtotalSitio1 = depBandaSitio1 + s1Alimento + s1SanidadGen + s1MO;
+      const otrosSitio1 = subtotalSitio1 * p.otros_insumos_pct;
+      const totalSitio1Banda = subtotalSitio1 + otrosSitio1;
+
+      const costoLechonDesteto = currentFarm.buy_external_piglets
+        ? currentFarm.external_piglet_cost
+        : (totalSitio1Banda / weanedTotal);
+
+      const precioSugeridoDesteto = costoLechonDesteto / Math.max(0.05, (1 - p.margen_desteto_pct));
+
+      // Sitios 2-3 (Ceba hasta Kg en Pie)
+      const costoBaseLechonesCeba = costoLechonDesteto * weanedTotal;
+      const totalCebaBanda = costoBaseLechonesCeba + s2Alimento + s2SanidadGen + s2MO;
+      const costoPorCerdoTerminado = totalCebaBanda / soldPigs;
+      const costoPorKgPie = costoPorCerdoTerminado / (p.peso_salida_kg || 1);
+      const precioSugeridoKgPie = costoPorKgPie / Math.max(0.05, (1 - p.margen_pie_pct));
+
+      // Actualizar KPIs
+      document.getElementById('kpiDestetoCost').textContent = `$${costoLechonDesteto.toFixed(2)}`;
+      document.getElementById('kpiDestetoSub').textContent =
+        `Precio sug: $${precioSugeridoDesteto.toFixed(2)} | Destetos: ${weanedTotal.toFixed(1)}`;
+
+      document.getElementById('kpiKgPieCost').textContent = `$${costoPorKgPie.toFixed(2)} / kg`;
+      document.getElementById('kpiKgPieSub').textContent =
+        `Cerdo (${p.peso_salida_kg} kg): $${costoPorCerdoTerminado.toFixed(2)} | Sug: $${precioSugeridoKgPie.toFixed(2)}/kg`;
+
+      document.getElementById('kpiBatchTotal').textContent = `$${totalCebaBanda.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('kpiPigsSold').textContent = `Cerdos efectivos a venta: ${soldPigs.toFixed(2)}`;
+
+      document.getElementById('kpiPha').textContent = `${pha.toFixed(2)} P.H.A.`;
+      document.getElementById('kpiDnp').textContent = `DNP: ${dnp.toFixed(1)} días | Dest/Hembra/Año: ${destetosHembraAno.toFixed(1)}`;
+
+      updateSummaryAndChart({
+        alimento: s1Alimento + s2Alimento,
+        sanidadGen: s1SanidadGen + s2SanidadGen,
+        manoObra: s1MO + s2MO,
+        depreciacionOtros: depBandaSitio1 + otrosSitio1,
+        s1Alimento, s1SanidadGen, s1MO, depBandaSitio1, otrosSitio1,
+        s2Alimento, s2SanidadGen, s2MO, totalCebaBanda
+      });
+    }
+
+    function updateSummaryAndChart(d) {
+      const tbody = document.getElementById('summaryTableBody');
+      tbody.innerHTML = `
+        <tr><td>Alimentación</td><td class="num">$${d.s1Alimento.toFixed(2)}</td><td class="num">$${d.s2Alimento.toFixed(2)}</td><td class="num"><strong>$${d.alimento.toFixed(2)}</strong></td></tr>
+        <tr><td>Sanidad y Genética</td><td class="num">$${d.s1SanidadGen.toFixed(2)}</td><td class="num">$${d.s2SanidadGen.toFixed(2)}</td><td class="num"><strong>$${d.sanidadGen.toFixed(2)}</strong></td></tr>
+        <tr><td>Mano de Obra y Servicios</td><td class="num">$${d.s1MO.toFixed(2)}</td><td class="num">$${d.s2MO.toFixed(2)}</td><td class="num"><strong>$${d.manoObra.toFixed(2)}</strong></td></tr>
+        <tr><td>Depreciación e Imprevistos</td><td class="num">$${d.depreciacionOtros.toFixed(2)}</td><td class="num">$0.00</td><td class="num"><strong>$${d.depreciacionOtros.toFixed(2)}</strong></td></tr>
+        <tr><td><strong>TOTAL BANDA</strong></td><td></td><td></td><td class="num"><strong>$${d.totalCebaBanda.toFixed(2)}</strong></td></tr>
+      `;
+
+      const ctx = document.getElementById('costChart');
+      if (!ctx) return;
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Alimentación', 'Sanidad y Genética', 'Mano de Obra/Serv.', 'Deprec. y Otros'],
+          datasets: [{
+            data: [d.alimento, d.sanidadGen, d.manoObra, d.depreciacionOtros],
+            backgroundColor: ['#1b4332', '#2d6a4f', '#d97706', '#9ca3af']
+          }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.remove('hidden');
+      btn.classList.add('active');
+    }
+
+    function exportCSV() {
+      const rows = [['Etapa', 'Rubro', 'Concepto', 'Costo Envase', 'Unidades Envase', 'Uso Banda', 'Costo Anual']];
+      farmInputs.filter(i => i.farm_id === currentFarm.id).forEach(i => {
+        rows.push([i.stage, i.category, i.name, i.package_cost, i.package_units, i.units_used, i.annual_cost]);
+      });
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${currentFarm.name.replace(/\s+/g, '_')}_costos.csv`;
+      a.click();
+    }
+
+    initSupabase();
+  </script>
+</body>
+</html>
