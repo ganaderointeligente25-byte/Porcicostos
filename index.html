@@ -283,7 +283,7 @@
     }
 
     .kpi-value {
-      font-size: 1.58rem;
+      font-size: 1.55rem;
       font-weight: 800;
       color: var(--text);
       margin: 0.2rem 0;
@@ -294,7 +294,7 @@
       color: var(--muted);
     }
 
-    /* Quick Decision Strip */
+    /* Quick Decision Strip & Mortality Box */
     .decision-strip {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -320,6 +320,54 @@
       font-size: 0.76rem;
       text-transform: uppercase;
       margin-bottom: 0.15rem;
+    }
+
+    .mort-compare-box {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-left: 4px solid var(--danger);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin-top: 1.25rem;
+    }
+
+    .mort-compare-box h4 {
+      color: #991b1b;
+      font-size: 0.95rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .mort-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .mort-stat {
+      background: #fff;
+      border: 1px solid #fee2e2;
+      border-radius: 8px;
+      padding: 0.75rem;
+    }
+
+    .mort-stat small {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .mort-stat strong {
+      display: block;
+      font-size: 1.25rem;
+      color: #991b1b;
+      margin: 0.15rem 0;
+    }
+
+    .mort-stat span {
+      font-size: 0.78rem;
+      color: #475569;
     }
 
     /* Tabs */
@@ -362,6 +410,12 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 0.5rem;
+    }
+
+    .section-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 1.35rem 0;
     }
 
     .grid-3 {
@@ -526,7 +580,7 @@
         background: #fff !important;
         color: #000 !important;
       }
-      .panel, .kpi-card, .farm-bar, .diag-card, .decision-item {
+      .panel, .kpi-card, .farm-bar, .diag-card, .decision-item, .mort-compare-box {
         display: block !important;
         box-shadow: none !important;
         border: 1px solid #cbd5e1 !important;
@@ -558,7 +612,7 @@
     <img src="./logo.png" alt="Ganadero Inteligente" style="height: 68px; width: auto; margin: 0 auto 10px; display: block; object-fit: contain;" onerror="this.style.display='none'" />
     <div class="auth-brand-tag">Ganadero Inteligente</div>
     <h1>PorciCostos Pro</h1>
-    <p class="auth-sub">Estructura técnica de costos porcinos: Lechón Desteto y Kg en Pie.</p>
+    <p class="auth-sub">Estructura técnica de costos porcinos: Sitio 1, Sitio 2 y Sitio 3.</p>
 
     <div class="form-group">
       <label for="authEmail">Correo electrónico</label>
@@ -624,47 +678,47 @@
       <!-- TARJETAS DE RESULTADOS CLAVE -->
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">Costo Lechón Desteto (Sitio 1)</div>
+          <div class="kpi-label">Sitio 1 · Lechón Desteto</div>
           <div class="kpi-value" id="kpiDestetoCost">$0.00</div>
-          <div class="kpi-sub" id="kpiDestetoSub">Precio sugerido: $0.00 | Destetos: 0</div>
+          <div class="kpi-sub" id="kpiDestetoSub">Sitio 2 (Levante): $0.00/cerdo</div>
         </div>
         <div class="kpi-card accent">
-          <div class="kpi-label">Costo Kg Carne en Pie (Sitios 1–3)</div>
+          <div class="kpi-label">Sitio 3 · Costo Kg en Pie</div>
           <div class="kpi-value" id="kpiKgPieCost">$0.00 / kg</div>
-          <div class="kpi-sub" id="kpiKgPieSub">Cerdo terminado: $0.00 | Precio sug: $0.00/kg</div>
+          <div class="kpi-sub" id="kpiKgPieSub">Cerdo terminado: $0.00 | Sug.: $0.00/kg</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Conversión Alimenticia (Ceba)</div>
+          <div class="kpi-label">Conversión Alimenticia (S2–S3)</div>
           <div class="kpi-value" id="kpiCaValue">0.00 : 1</div>
           <div class="kpi-sub" id="kpiCaSub">Alimento/kg ganado: $0.00/kg</div>
         </div>
-        <div class="kpi-card accent">
-          <div class="kpi-label">Punto de Equilibrio en Pie</div>
-          <div class="kpi-value" id="kpiBreakEven">$0.00 / kg</div>
-          <div class="kpi-sub" id="kpiBreakEvenSub">Inversión banda: $0.00</div>
+        <div class="kpi-card accent" id="kpiMarketCard">
+          <div class="kpi-label" id="kpiMarketLabel">Resultado vs. Mercado</div>
+          <div class="kpi-value" id="kpiMarketValue">$0.00 / kg</div>
+          <div class="kpi-sub" id="kpiMarketSub">Ingresa precio de mercado en Sitio 3</div>
         </div>
       </div>
 
-      <!-- FRANJA RÁPIDA DE EFICIENCIA Y SENSIBILIDAD -->
+      <!-- FRANJA RÁPIDA DE MORTALIDAD ACUMULADA Y EFICIENCIA -->
       <div class="decision-strip">
         <div class="decision-item">
           <strong>Eficiencia Reproductiva (Sitio 1)</strong>
-          <span id="stripRepro">2.43 P.H.A. | DNP: 17.0 días | Destetos a venta: 0</span>
+          <span id="stripRepro">2.43 P.H.A. | DNP: 17.0 días | Dest/Hembra/Año: 0</span>
         </div>
         <div class="decision-item">
-          <strong>Sensibilidad: Mercado -10%</strong>
-          <span id="stripPriceDrop">Venta a $0.00/kg → Margen/kg: $0.00</span>
+          <strong>Costo por Baja: Destete vs. Semana 12</strong>
+          <span id="stripMortalityCompare">Destete: $0.00/cerdo | Sem. 12: $0.00/cerdo</span>
         </div>
         <div class="decision-item">
-          <strong>Sensibilidad: Mortalidad Ceba +2%</strong>
-          <span id="stripMortRise">Nuevo costo en pie: $0.00/kg</span>
+          <strong>Pérdida Acumulada por Mortalidad S2+S3</strong>
+          <span id="stripMortalityLoss">0 bajas → $0.00 invertidos sin vender</span>
         </div>
       </div>
 
       <!-- PESTAÑAS -->
       <div class="tabs">
         <button class="tab-btn active" onclick="switchTab('tab-sitio1', this)">1. Sitio 1: Lechón Desteto</button>
-        <button class="tab-btn" onclick="switchTab('tab-ceba', this)">2. Sitios 2–3: Kg Carne y CA</button>
+        <button class="tab-btn" onclick="switchTab('tab-ceba', this)">2. Sitio 2 vs. Sitio 3 y Mortalidad</button>
         <button class="tab-btn" onclick="switchTab('tab-insumos', this)">3. Inventario: Alimentos, Sanidad y MO</button>
         <button class="tab-btn" onclick="switchTab('tab-resumen', this)">4. Análisis Gráfico</button>
         <button class="tab-btn" onclick="switchTab('tab-diagnostico', this)">5. Diagnóstico IA</button>
@@ -736,51 +790,104 @@
         </div>
       </div>
 
-      <!-- TAB 2: SITIOS 2 Y 3 -->
+      <!-- TAB 2: SITIO 2 VS SITIO 3 Y MORTALIDAD ACUMULADA -->
       <div id="tab-ceba" class="panel hidden">
-        <h3>Parámetros de Levante, Ceba, Conversión Alimenticia y Venta en Pie (Sitios 2–3)</h3>
+        <h3>Desglose Sitio 2 (Precebo) vs. Sitio 3 (Ceba) y Mortalidad Acumulada</h3>
         <div id="cebaProLock" class="pro-lock-box hidden">
-          <strong>Función del Plan Pro:</strong> En el Plan Gratis puedes visualizar el cálculo base de Ceba y Kg en Pie. Activa el <strong>Plan Pro</strong> para editar pesos de salida, mortalidad en engorde y guardar tus simulaciones.
+          <strong>Función del Plan Pro:</strong> En el Plan Gratis puedes visualizar el cálculo base. Activa el <strong>Plan Pro</strong> para editar parámetros de Sitio 2, Sitio 3 y simulación de mortalidad.
           <br /><br />
           <button class="btn-pro btn-sm" onclick="openUpgradeModal()">Desbloquear Edición Completa</button>
         </div>
-        <div class="grid-3" id="cebaFieldsWrap">
-          <div class="form-group">
-            <label for="buyExternalSelect">Origen del Lechón Desteto</label>
-            <select id="buyExternalSelect" onchange="onParamInput()">
-              <option value="false">Producido en Granja (Costo Sitio 1)</option>
-              <option value="true">Comprado Externo ($/lechón)</option>
-            </select>
+
+        <div id="cebaFieldsWrap">
+          <h4 style="color:var(--primary); font-size:0.92rem; margin-bottom:0.75rem;">A. Sitio 2: Precebo / Levante</h4>
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="buyExternalSelect">Origen del Lechón Desteto</label>
+              <select id="buyExternalSelect" onchange="onParamInput()">
+                <option value="false">Producido en Granja (Costo Sitio 1)</option>
+                <option value="true">Comprado Externo ($/lechón)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="externalPigletInput">Precio Compra Lechón Externo ($)</label>
+              <input type="number" step="0.5" id="externalPigletInput" oninput="onParamInput()" />
+            </div>
+            <div class="form-group">
+              <label for="p_peso_destete_kg">Peso Entrada Sitio 2 / Destete (kg)</label>
+              <input type="number" step="0.2" id="p_peso_destete_kg" oninput="onParamInput()" />
+            </div>
+            <div class="form-group">
+              <label for="p_peso_salida_sitio2_kg">Peso Salida Sitio 2 / Levante (kg)</label>
+              <input type="number" step="0.5" id="p_peso_salida_sitio2_kg" oninput="onParamInput()" />
+            </div>
+            <div class="form-group">
+              <label for="p_mortalidad_sitio2_pct">Mortalidad en Sitio 2 — Precebo (%)</label>
+              <input type="number" step="0.1" id="p_mortalidad_sitio2_pct" oninput="onParamInput()" />
+            </div>
           </div>
-          <div class="form-group">
-            <label for="externalPigletInput">Precio Compra Lechón Externo ($)</label>
-            <input type="number" step="0.5" id="externalPigletInput" oninput="onParamInput()" />
+
+          <hr class="section-divider" />
+
+          <h4 style="color:var(--primary); font-size:0.92rem; margin-bottom:0.75rem;">B. Sitio 3: Ceba / Engorde y Mercado</h4>
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="p_peso_salida_kg">Peso Promedio Salida a Mercado (kg)</label>
+              <input type="number" step="0.5" id="p_peso_salida_kg" oninput="onParamInput()" />
+            </div>
+            <div class="form-group">
+              <label for="p_mortalidad_ceba_pct">Mortalidad en Sitio 3 — Ceba (%)</label>
+              <input type="number" step="0.1" id="p_mortalidad_ceba_pct" oninput="onParamInput()" />
+            </div>
+            <div class="form-group">
+              <label for="p_duracion_ceba_sem">Duración Total de Ceba en Sitio 3 (semanas)</label>
+              <input type="number" step="1" id="p_duracion_ceba_sem" oninput="onParamInput()" />
+            </div>
+            <div class="form-group">
+              <label for="p_semana_baja_eval">Semana de Baja a Evaluar (ej. Sem. 12)</label>
+              <input type="number" step="1" id="p_semana_baja_eval" oninput="onParamInput()" />
+              <small class="field-hint">Calcula alimento y sanidad acumulados hasta esa semana.</small>
+            </div>
+            <div class="form-group">
+              <label for="p_alimento_ceba_kg">Alimento Total Consumido S2 + S3 (kg)</label>
+              <input type="number" step="1" id="p_alimento_ceba_kg" oninput="onParamInput()" />
+              <small class="field-hint">Si pones 0, estima sacos × 40 kg de la tabla.</small>
+            </div>
+            <div class="form-group">
+              <label for="p_margen_pie_pct">Margen Deseado en Venta en Pie (%)</label>
+              <input type="number" step="0.5" id="p_margen_pie_pct" oninput="onParamInput()" />
+            </div>
+            <div class="form-group">
+              <label for="p_precio_mercado_kg_pie">Precio Referencia Mercado ($/kg en pie)</label>
+              <input type="number" step="0.01" id="p_precio_mercado_kg_pie" oninput="onParamInput()" />
+            </div>
           </div>
-          <div class="form-group">
-            <label for="p_peso_destete_kg">Peso Promedio al Destete (kg)</label>
-            <input type="number" step="0.2" id="p_peso_destete_kg" oninput="onParamInput()" />
-            <small class="field-hint">Base para calcular los kilos ganados en engorde.</small>
-          </div>
-          <div class="form-group">
-            <label for="p_peso_salida_kg">Peso Promedio Salida a Mercado (kg)</label>
-            <input type="number" step="0.5" id="p_peso_salida_kg" oninput="onParamInput()" />
-          </div>
-          <div class="form-group">
-            <label for="p_alimento_ceba_kg">Alimento Total Consumido en Ceba (kg)</label>
-            <input type="number" step="1" id="p_alimento_ceba_kg" oninput="onParamInput()" />
-            <small class="field-hint">Si pones 0, se estima con sacos × 40 kg de la tabla.</small>
-          </div>
-          <div class="form-group">
-            <label for="p_mortalidad_ceba_pct">Mortalidad en Precebo y Ceba (%)</label>
-            <input type="number" step="0.1" id="p_mortalidad_ceba_pct" oninput="onParamInput()" />
-          </div>
-          <div class="form-group">
-            <label for="p_margen_pie_pct">Margen Deseado en Venta en Pie (%)</label>
-            <input type="number" step="0.5" id="p_margen_pie_pct" oninput="onParamInput()" />
-          </div>
-          <div class="form-group">
-            <label for="p_precio_mercado_kg_pie">Precio Referencia Mercado ($/kg en pie)</label>
-            <input type="number" step="0.01" id="p_precio_mercado_kg_pie" oninput="onParamInput()" />
+        </div>
+
+        <!-- COMPARADOR REAL DE COSTO DE MORTALIDAD ACUMULADA -->
+        <div class="mort-compare-box">
+          <h4>Impacto Real de una Baja: Destete vs. Semana <span id="mortWeekTitle">12</span> de Engorde</h4>
+          <div class="mort-grid">
+            <div class="mort-stat">
+              <small>1. Baja al Destete (Inicio Sitio 2)</small>
+              <strong id="mortWeanCost">$0.00 / cerdo</strong>
+              <span id="mortWeanDetail">Pierdes el costo de producción en Sitio 1.</span>
+            </div>
+            <div class="mort-stat">
+              <small>2. Baja en Sitio 2 (Precebo)</small>
+              <strong id="mortS2Cost">$0.00 / cerdo</strong>
+              <span id="mortS2Detail">Desteto + alimento y sanidad de precebo.</span>
+            </div>
+            <div class="mort-stat">
+              <small>3. Baja en Semana <span id="mortWeekLabel">12</span> (Sitio 3)</small>
+              <strong id="mortWeekCost">$0.00 / cerdo</strong>
+              <span id="mortWeekDetail">Desteto + Sitio 2 + avance acumulado de Sitio 3.</span>
+            </div>
+            <div class="mort-stat">
+              <small>4. Capital Perdido por Bajas S2 + S3</small>
+              <strong id="mortTotalBurned">$0.00 en banda</strong>
+              <span id="mortTotalDetail">0 cerdos muertos en Sitio 2 y 0 en Sitio 3.</span>
+            </div>
           </div>
         </div>
       </div>
@@ -788,7 +895,7 @@
       <!-- TAB 3: INVENTARIO EDITABLE -->
       <div id="tab-insumos" class="panel hidden">
         <h3>
-          <span>Inventario Editable de Alimentos, Sanidad, Genética y Servicios</span>
+          <span>Inventario Editable por Etapa (Sitio 1, Sitio 2 y Sitio 3)</span>
           <button class="btn-primary btn-sm" onclick="addInputRow()">+ Agregar Ítem</button>
         </h3>
         <div class="table-wrap">
@@ -811,20 +918,21 @@
         </div>
       </div>
 
-      <!-- TAB 4: GRÁFICO -->
+      <!-- TAB 4: GRÁFICO Y COMPARATIVO S1 / S2 / S3 -->
       <div id="tab-resumen" class="panel hidden">
-        <h3>Distribución de Costos por Rubro (Lote Completo)</h3>
+        <h3>Desglose Financiero por Etapa: Sitio 1 vs. Sitio 2 vs. Sitio 3</h3>
         <div class="grid-2">
-          <div style="max-width:380px; margin:0 auto;">
+          <div style="max-width:360px; margin:0 auto;">
             <canvas id="costChart"></canvas>
           </div>
-          <div>
+          <div class="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>Rubro</th>
-                  <th class="num">Sitio 1 (Destete)</th>
-                  <th class="num">Sitios 2–3 (Ceba)</th>
+                  <th class="num">Sitio 1 (Cría)</th>
+                  <th class="num">Sitio 2 (Precebo)</th>
+                  <th class="num">Sitio 3 (Ceba)</th>
                   <th class="num">Total Banda</th>
                 </tr>
               </thead>
@@ -836,7 +944,7 @@
 
       <!-- TAB 5: DIAGNÓSTICO IA -->
       <div id="tab-diagnostico" class="panel hidden">
-        <h3>Diagnóstico Inteligente: Alimentación, Sanidad, Conversión y Manejo</h3>
+        <h3>Diagnóstico Inteligente: Alimentación, Sanidad, Mortalidad Acumulada y Manejo</h3>
         <div id="diagnosisCards" class="diag-grid"></div>
       </div>
     </div>
@@ -869,12 +977,12 @@
     <div class="modal">
       <h3 style="margin-bottom:0.5rem; color:var(--accent);">Actualizar a PorciCostos Pro</h3>
       <p style="font-size:0.9rem; margin-bottom:0.75rem;">
-        Desbloquea granjas ilimitadas para tus asesorías, edición completa de ceba (kg en pie) y guardado en la nube.
+        Desbloquea granjas ilimitadas para tus asesorías, desglose Sitio 2 vs. Sitio 3, simulación de mortalidad acumulada y guardado en la nube.
       </p>
       <ul style="font-size:0.86rem; margin-left:1.25rem; margin-bottom:1rem; color:#374151;">
         <li>Múltiples granjas y bandas por cliente</li>
-        <li>Simulador completo de Kg de Carne en Pie y Conversión Alimenticia</li>
-        <li>Inventario ilimitado de vacunas, alimentos y servicios</li>
+        <li>Desglose Sitio 1, Sitio 2 (Precebo) y Sitio 3 (Ceba)</li>
+        <li>Cálculo real de bajas acumuladas y Conversión Alimenticia</li>
       </ul>
       <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
         <button class="btn-secondary" onclick="closeModal('upgradeModal')">Cerrar</button>
@@ -901,6 +1009,12 @@
     let demoMode = false;
     let saveTimer = null;
     let chartInstance = null;
+
+    function normalizeStage(stage) {
+      if (stage === 'sitio1_desteto') return 'sitio1_desteto';
+      if (stage === 'sitio2_precebo') return 'sitio2_precebo';
+      return 'sitio3_ceba'; // Compatibilidad con registros previos 'sitios2_3_ceba'
+    }
 
     function initSupabase() {
       const url = (localStorage.getItem('sb_url') || DEFAULT_SUPABASE_URL).trim();
@@ -1011,9 +1125,13 @@
         otros_insumos_pct: 3,
         margen_desteto_pct: 25,
         peso_destete_kg: 7.5,
-        alimento_ceba_kg: 0,
-        mortalidad_ceba_pct: 3,
+        peso_salida_sitio2_kg: 26,
+        mortalidad_sitio2_pct: 2.0,
         peso_salida_kg: 105,
+        mortalidad_ceba_pct: 2.5,
+        duracion_ceba_sem: 15,
+        semana_baja_eval: 12,
+        alimento_ceba_kg: 0,
         margen_pie_pct: 25,
         precio_mercado_kg_pie: 2.40
       };
@@ -1049,27 +1167,24 @@
       const rows = [
         ['sitio1_desteto', 'alimento', 'Alimento Gestación (18 madres)', 32.00, 1, 103.50, 'per_batch_stage', 0, 4082],
         ['sitio1_desteto', 'alimento', 'Alimento Lactante (18 madres)', 34.00, 1, 75.60, 'per_batch_stage', 0, 4082],
-        ['sitio1_desteto', 'alimento', 'Preiniciador Fase 3', 70.00, 1, 32.55, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'alimento', 'Preiniciador Fase 3 (Maternidad)', 70.00, 1, 32.55, 'per_batch_stage', 0, 4082],
         ['sitio1_desteto', 'genetica', 'Kits de Inseminación', 25.00, 1, 54, 'per_batch_stage', 0, 4082],
         ['sitio1_desteto', 'sanidad', 'E. coli / Clostridium (Madres)', 90.00, 50, 36, 'per_batch_stage', 0, 4082],
         ['sitio1_desteto', 'sanidad', 'Triple Reproductiva (Madres)', 190.00, 50, 18, 'per_batch_stage', 0, 4082],
         ['sitio1_desteto', 'sanidad', 'Fenbendazol 10% (Madres)', 50.00, 50, 18, 'per_batch_stage', 0, 4082],
         ['sitio1_desteto', 'sanidad', 'Vigantol ADE3 (Madres)', 50.00, 25, 18, 'per_batch_stage', 0, 4082],
-        ['sitios2_3_ceba', 'alimento', 'Alimento Inicio', 35.00, 1, 161.20, 'per_batch_stage', 0, 4082],
-        ['sitios2_3_ceba', 'alimento', 'Alimento Desarrollo / Engorde', 35.00, 1, 1022.38, 'per_batch_stage', 0, 4082],
-        ['sitios2_3_ceba', 'sanidad', 'Micoplasma - Circovirus', 120.00, 50, 248, 'per_batch_stage', 0, 4082],
-        ['sitios2_3_ceba', 'sanidad', 'E. coli (Lechones)', 38.20, 50, 496, 'per_batch_stage', 0, 4082],
-        ['sitios2_3_ceba', 'sanidad', 'Pleuroneumonía APP BACAP', 40.10, 50, 496, 'per_batch_stage', 0, 4082],
-        ['sitios2_3_ceba', 'sanidad', 'Estreptococo', 37.72, 50, 496, 'per_batch_stage', 0, 4082],
-        ['sitios2_3_ceba', 'sanidad', 'PPC (Cólera Porcino)', 29.00, 50, 248, 'per_batch_stage', 0, 4082],
-        ['sitios2_3_ceba', 'sanidad', 'Albendazol 10%', 60.00, 50, 248, 'per_batch_stage', 0, 4082],
-        ['sitios2_3_ceba', 'sanidad', 'Modificador Orgánico', 25.00, 100, 744, 'per_batch_stage', 0, 4082],
-        ['sitios2_3_ceba', 'sanidad', 'Ferrovit (Hierro)', 16.00, 50, 248, 'per_batch_stage', 0, 4082],
-        ['sitios2_3_ceba', 'mano_obra_servicios', 'Operadores Sitio 1, 2 y 3', 0, 1, 1, 'annual_diluted', 29200, 4082],
-        ['sitios2_3_ceba', 'mano_obra_servicios', 'Veterinario (Visitas)', 0, 1, 1, 'annual_diluted', 600, 4082],
-        ['sitios2_3_ceba', 'mano_obra_servicios', 'Asesor Técnico', 0, 1, 1, 'annual_diluted', 1200, 4082],
-        ['sitios2_3_ceba', 'mano_obra_servicios', 'Contador', 0, 1, 1, 'annual_diluted', 4380, 4082],
-        ['sitios2_3_ceba', 'mano_obra_servicios', 'Gerente', 0, 1, 1, 'annual_diluted', 7300, 4082]
+        ['sitio2_precebo', 'alimento', 'Alimento Inicio (Precebo)', 35.00, 1, 161.20, 'per_batch_stage', 0, 4082],
+        ['sitio2_precebo', 'sanidad', 'Micoplasma - Circovirus', 120.00, 50, 248, 'per_batch_stage', 0, 4082],
+        ['sitio2_precebo', 'sanidad', 'E. coli (Lechones)', 38.20, 50, 496, 'per_batch_stage', 0, 4082],
+        ['sitio2_precebo', 'sanidad', 'Ferrovit (Hierro)', 16.00, 50, 248, 'per_batch_stage', 0, 4082],
+        ['sitio2_precebo', 'mano_obra_servicios', 'Operador Precebo (Sitio 2)', 0, 1, 1, 'annual_diluted', 7200, 4082],
+        ['sitio3_ceba', 'alimento', 'Alimento Desarrollo / Engorde', 35.00, 1, 1022.38, 'per_batch_stage', 0, 4082],
+        ['sitio3_ceba', 'sanidad', 'Pleuroneumonía APP BACAP', 40.10, 50, 496, 'per_batch_stage', 0, 4082],
+        ['sitio3_ceba', 'sanidad', 'Estreptococo', 37.72, 50, 496, 'per_batch_stage', 0, 4082],
+        ['sitio3_ceba', 'sanidad', 'PPC (Cólera Porcino)', 29.00, 50, 248, 'per_batch_stage', 0, 4082],
+        ['sitio3_ceba', 'sanidad', 'Albendazol 10%', 60.00, 50, 248, 'per_batch_stage', 0, 4082],
+        ['sitio3_ceba', 'sanidad', 'Modificador Orgánico', 25.00, 100, 744, 'per_batch_stage', 0, 4082],
+        ['sitio3_ceba', 'mano_obra_servicios', 'Operadores Ceba y Administración', 0, 1, 1, 'annual_diluted', 35480, 4082]
       ];
       return rows.map((r, idx) => ({
         id: 'inp-' + idx + '-' + Math.random().toString(36).slice(2, 6),
@@ -1339,12 +1454,14 @@
       const tbody = document.getElementById('inputsTableBody');
       tbody.innerHTML = farmInputs.map((item, idx) => {
         const sub = calcRowSubtotal(item);
+        const st = normalizeStage(item.stage);
         return `
           <tr>
             <td>
               <select onchange="updateInputItem(${idx}, 'stage', this.value)">
-                <option value="sitio1_desteto" ${item.stage === 'sitio1_desteto' ? 'selected' : ''}>Sitio 1 (Destete)</option>
-                <option value="sitios2_3_ceba" ${item.stage === 'sitios2_3_ceba' ? 'selected' : ''}>Sitios 2–3 (Ceba)</option>
+                <option value="sitio1_desteto" ${st === 'sitio1_desteto' ? 'selected' : ''}>Sitio 1 (Destete)</option>
+                <option value="sitio2_precebo" ${st === 'sitio2_precebo' ? 'selected' : ''}>Sitio 2 (Precebo)</option>
+                <option value="sitio3_ceba" ${st === 'sitio3_ceba' ? 'selected' : ''}>Sitio 3 (Ceba)</option>
               </select>
             </td>
             <td>
@@ -1373,7 +1490,7 @@
         id: 'inp-' + Date.now(),
         farm_id: currentFarm.id,
         sort_order: farmInputs.length,
-        stage: 'sitio1_desteto',
+        stage: 'sitio2_precebo',
         category: 'alimento',
         name: 'Nuevo Insumo',
         package_cost: 30,
@@ -1420,66 +1537,62 @@
     }
 
     // =========================================================================
-    // 5. MOTOR DE CÁLCULO, CONVERSIÓN ALIMENTICIA, SENSIBILIDAD Y DIAGNÓSTICO
+    // 5. MOTOR DE CÁLCULO: SITIO 1, SITIO 2, SITIO 3 Y MORTALIDAD ACUMULADA
     // =========================================================================
     function generateSmartDiagnosis(m, p) {
       const insights = [];
-      const refPrice = parseFloat(p.precio_mercado_kg_pie) || 0;
 
-      if (refPrice > 0) {
-        if (m.costPerKgPie > refPrice) {
-          const diff = (m.costPerKgPie - refPrice).toFixed(2);
+      if (m.refPrice > 0) {
+        if (m.costPerKgPie > m.refPrice) {
+          const diff = (m.costPerKgPie - m.refPrice).toFixed(2);
           insights.push({
-            area: 'Manejo / Punto de Equilibrio',
-            status: 'Alerta',
+            area: 'Rentabilidad vs. Mercado',
+            status: 'Perdiendo',
             tone: 'alert',
-            msg: `Tu costo en pie ($${m.costPerKgPie.toFixed(2)}/kg) supera el precio de referencia ($${refPrice.toFixed(2)}/kg) por $${diff}/kg. Revisa conversión alimenticia, mortalidad y peso de salida para bajar de $${m.breakEvenKgPie.toFixed(2)}/kg.`
+            msg: `Tu costo en pie ($${m.costPerKgPie.toFixed(2)}/kg) supera el precio de referencia ($${m.refPrice.toFixed(2)}/kg) por $${diff}/kg. Prioriza reducir bajas tardías en Sitio 3 y optimizar conversión alimenticia.`
           });
         } else {
-          const marginReal = (((refPrice - m.costPerKgPie) / m.costPerKgPie) * 100).toFixed(1);
           insights.push({
-            area: 'Manejo / Rentabilidad',
-            status: 'Favorable',
+            area: 'Rentabilidad vs. Mercado',
+            status: 'Ganando',
             tone: 'ok',
-            msg: `Tu costo en pie ($${m.costPerKgPie.toFixed(2)}/kg) está por debajo de la referencia ($${refPrice.toFixed(2)}/kg), con un margen estimado de ${marginReal}% sobre costo.`
+            msg: `Estás ganando +$${m.marketDiffPerKg.toFixed(2)}/kg (+${m.marketMarginPct.toFixed(1)}%) frente al mercado ($${m.refPrice.toFixed(2)}/kg), generando +$${m.profitPerPigMarket.toFixed(2)} por cerdo vendido.`
           });
         }
+      }
+
+      insights.push({
+        area: `Mortalidad Acumulada (Sem. ${m.evalWeek} vs. Destete)`,
+        status: m.deadTotalPostWean > 0 ? `$${m.burnedMortalityCapital.toFixed(0)} perdidos` : 'Sin bajas',
+        tone: (p.mortalidad_ceba_pct || 0) > 3 ? 'alert' : 'warn',
+        msg: `Una baja al destete cuesta $${m.pigletUnitCost.toFixed(2)}, pero una baja en la semana ${m.evalWeek} de engorde destruye $${m.lossAtEvalWeek.toFixed(2)} reales (cerdo + alimento y sanidad acumulados). En esta banda se pierden $${m.burnedMortalityCapital.toFixed(2)} por bajas en S2 y S3.`
+      });
+
+      if ((p.mortalidad_sitio2_pct || 0) > 3) {
+        insights.push({
+          area: 'Sanidad Sitio 2 (Precebo)',
+          status: 'Atención',
+          tone: 'alert',
+          msg: `La mortalidad en Sitio 2 (${p.mortalidad_sitio2_pct}%) está alta. Revisa confort térmico al destete, calidad de agua y transición a alimento de inicio.`
+        });
       }
 
       if (m.feedConversion > 0) {
         if (m.feedConversion > 3.1) {
           insights.push({
-            area: 'Alimentación / Conversión (CA)',
-            status: 'Atención',
+            area: 'Alimentación / Conversión (S2–S3)',
+            status: 'Mejora',
             tone: 'warn',
-            msg: `La conversión alimenticia estimada es ${m.feedConversion.toFixed(2)} : 1 (costo alimento: $${m.feedCostPerKgGain.toFixed(2)}/kg ganado). Revisa desperdicio en comederos, calidad del agua y ajuste de raciones por fase.`
+            msg: `La conversión alimenticia estimada es ${m.feedConversion.toFixed(2)} : 1 (alimento: $${m.feedCostPerKgGain.toFixed(2)}/kg ganado). Ajusta regulación de comederos para evitar desperdicio.`
           });
         } else {
           insights.push({
-            area: 'Alimentación / Conversión (CA)',
+            area: 'Alimentación / Conversión (S2–S3)',
             status: 'Eficiente',
             tone: 'ok',
-            msg: `Conversión alimenticia de ${m.feedConversion.toFixed(2)} : 1 y costo de alimento de $${m.feedCostPerKgGain.toFixed(2)} por kg ganado en ceba.`
+            msg: `Conversión alimenticia de ${m.feedConversion.toFixed(2)} : 1 y costo de alimento de $${m.feedCostPerKgGain.toFixed(2)} por kg ganado en S2–S3.`
           });
         }
-      }
-
-      if ((p.mortalidad_lactancia || 0) > 12) {
-        insights.push({
-          area: 'Sanidad y Manejo en Maternidad',
-          status: 'Atención',
-          tone: 'alert',
-          msg: `La mortalidad en lactancia (${p.mortalidad_lactancia}%) está elevada. Cada lechón perdido diluye el costo de las madres entre menos destetos: prioriza encalostrado, abrigo y control sanitario.`
-        });
-      }
-
-      if ((p.mortalidad_ceba_pct || 0) > 5) {
-        insights.push({
-          area: 'Sanidad en Precebo y Ceba',
-          status: 'Atención',
-          tone: 'alert',
-          msg: `La mortalidad en ceba (${p.mortalidad_ceba_pct}%) es alta; cada baja arrastra el costo del lechón más el alimento consumido hasta ese día. Refuerza bioseguridad y seguimiento sanitario.`
-        });
       }
 
       if (m.pha < 2.25 || m.dnp > 18) {
@@ -1487,16 +1600,7 @@
           area: 'Manejo Reproductivo (Sitio 1)',
           status: 'Mejora',
           tone: 'warn',
-          msg: `Tienes ${m.pha.toFixed(2)} P.H.A. y ${m.dnp.toFixed(1)} días no productivos. Mejorar detección de celos y reducir días abiertos aumenta los partos anuales y baja el costo fijo por lechón.`
-        });
-      }
-
-      if (!insights.length) {
-        insights.push({
-          area: 'Balance General',
-          status: 'Estable',
-          tone: 'ok',
-          msg: 'Los parámetros reproductivos, conversión alimenticia, mortalidades y costos se mantienen en rangos equilibrados.'
+          msg: `Tienes ${m.pha.toFixed(2)} P.H.A. y ${m.dnp.toFixed(1)} días no productivos. Reducir días abiertos baja el costo fijo de cada lechón destetado.`
         });
       }
 
@@ -1520,11 +1624,11 @@
     function getReportMetrics() {
       const p = currentFarm.params;
 
+      // Sitio 1: Reproducción y Lechón Desteto
       const gest = Math.max(1, p.gestacion_dias || 115);
       const lact = Math.max(0, p.lactancia_dias || 28);
       const idc = Math.max(0, p.idc_dias || 7);
-      const cycleDays = gest + lact + idc;
-      const pha = 365 / cycleDays;
+      const pha = 365 / (gest + lact + idc);
       const dnp = Math.max(0, idc + (lact > 0 ? lact - 18 : 0));
 
       const madres = Math.max(1, p.madres || 18);
@@ -1533,27 +1637,32 @@
       const weanedPigs = currentFarm.weaned_mode === 'direct'
         ? Math.max(1, currentFarm.direct_weaned_per_batch || 1)
         : Math.max(1, weanedCalc);
-
       const destPorHembraAno = pha * (p.nacidos_vivos || 0) * survLact;
 
       const vidaPartos = Math.max(1, p.vida_util_partos || 6);
       const valorSalvamento = (p.peso_descarte_kg || 0) * (p.precio_descarte_kg || 0);
-      const deprecPorPartoCerda = Math.max(0, (p.valor_cerda || 0) - valorSalvamento) / vidaPartos;
-      const deprecSitio1 = deprecPorPartoCerda * madres;
+      const deprecSitio1 = (Math.max(0, (p.valor_cerda || 0) - valorSalvamento) / vidaPartos) * madres;
 
       const totals = {
         sitio1: { alimento: 0, sanidad: 0, genetica: 0, mano_obra_servicios: 0 },
-        ceba: { alimento: 0, sanidad: 0, genetica: 0, mano_obra_servicios: 0 }
+        sitio2: { alimento: 0, sanidad: 0, genetica: 0, mano_obra_servicios: 0 },
+        sitio3: { alimento: 0, sanidad: 0, genetica: 0, mano_obra_servicios: 0 }
       };
 
-      let cebaFeedSacksEstimated = 0;
+      let postWeanSacksEstimated = 0;
       farmInputs.forEach(item => {
         const sub = calcRowSubtotal(item);
         const cat = totals.sitio1[item.category] !== undefined ? item.category : 'alimento';
-        if (item.stage === 'sitios2_3_ceba') {
-          totals.ceba[cat] += sub;
+        const st = normalizeStage(item.stage);
+        if (st === 'sitio2_precebo') {
+          totals.sitio2[cat] += sub;
           if (item.category === 'alimento' && item.cost_basis !== 'annual_diluted') {
-            cebaFeedSacksEstimated += parseFloat(item.units_used) || 0;
+            postWeanSacksEstimated += parseFloat(item.units_used) || 0;
+          }
+        } else if (st === 'sitio3_ceba') {
+          totals.sitio3[cat] += sub;
+          if (item.category === 'alimento' && item.cost_basis !== 'annual_diluted') {
+            postWeanSacksEstimated += parseFloat(item.units_used) || 0;
           }
         } else {
           totals.sitio1[cat] += sub;
@@ -1561,54 +1670,77 @@
       });
 
       const otrosFactor = 1 + Math.max(0, p.otros_insumos_pct || 0) / 100;
-      const baseSitio1 = deprecSitio1 + Object.values(totals.sitio1).reduce((a, b) => a + b, 0);
-      const totalSitio1 = baseSitio1 * otrosFactor;
+      const totalSitio1 = (deprecSitio1 + Object.values(totals.sitio1).reduce((a, b) => a + b, 0)) * otrosFactor;
       const costPerWeaned = totalSitio1 / weanedPigs;
       const suggestedWeanedPrice = costPerWeaned * (1 + Math.max(0, p.margen_desteto_pct || 0) / 100);
 
-      const survCeba = Math.max(0, Math.min(1, 1 - (p.mortalidad_ceba_pct || 0) / 100));
-      const pigsSold = Math.max(1, weanedPigs * survCeba);
+      // Sitio 2: Precebo / Levante
       const pigletUnitCost = currentFarm.buy_external_piglets
         ? (currentFarm.external_piglet_cost || 0)
         : costPerWeaned;
       const pigletBatchCost = pigletUnitCost * weanedPigs;
 
-      const baseCeba = Object.values(totals.ceba).reduce((a, b) => a + b, 0);
-      const totalCeba = baseCeba * otrosFactor;
-      const totalBatchCost = (currentFarm.buy_external_piglets ? pigletBatchCost : totalSitio1) + totalCeba;
+      const survS2 = Math.max(0, Math.min(1, 1 - (p.mortalidad_sitio2_pct || 0) / 100));
+      const pigsAfterS2 = Math.max(1, weanedPigs * survS2);
+      const deadS2 = Math.max(0, weanedPigs - pigsAfterS2);
+
+      const totalSitio2Stage = Object.values(totals.sitio2).reduce((a, b) => a + b, 0) * otrosFactor;
+      const accumCostEndS2 = pigletBatchCost + totalSitio2Stage;
+      const costPerPigEndS2 = accumCostEndS2 / pigsAfterS2;
+      const s2AddedPerEntrant = totalSitio2Stage / weanedPigs;
+
+      // Sitio 3: Ceba / Engorde
+      const survS3 = Math.max(0, Math.min(1, 1 - (p.mortalidad_ceba_pct || 0) / 100));
+      const pigsSold = Math.max(1, pigsAfterS2 * survS3);
+      const deadS3 = Math.max(0, pigsAfterS2 - pigsSold);
+      const deadTotalPostWean = deadS2 + deadS3;
+
+      const totalSitio3Stage = Object.values(totals.sitio3).reduce((a, b) => a + b, 0) * otrosFactor;
+      const totalBatchCost = accumCostEndS2 + totalSitio3Stage;
 
       const costPerFinishedPig = totalBatchCost / pigsSold;
       const exitWeight = Math.max(1, p.peso_salida_kg || 105);
       const weanWeight = Math.max(0, Math.min(exitWeight - 1, p.peso_destete_kg || 7.5));
-      const gainPerPig = Math.max(1, exitWeight - weanWeight);
-      const totalKgGained = gainPerPig * pigsSold;
-
-      const feedKgUsed = (p.alimento_ceba_kg && p.alimento_ceba_kg > 0)
-        ? p.alimento_ceba_kg
-        : (cebaFeedSacksEstimated * 40);
-      const feedConversion = totalKgGained > 0 ? (feedKgUsed / totalKgGained) : 0;
-      const feedCostCebaTotal = (totals.ceba.alimento || 0) * otrosFactor;
-      const feedCostPerKgGain = totalKgGained > 0 ? (feedCostCebaTotal / totalKgGained) : 0;
-
       const costPerKgPie = costPerFinishedPig / exitWeight;
-      const breakEvenKgPie = costPerKgPie;
       const suggestedKgPiePrice = costPerKgPie * (1 + Math.max(0, p.margen_pie_pct || 0) / 100);
 
-      // Sensibilidad rápida: precio -10% y mortalidad ceba +2%
-      const refPrice = parseFloat(p.precio_mercado_kg_pie) || suggestedKgPiePrice;
-      const priceDrop10 = refPrice * 0.90;
-      const marginAtDrop10 = priceDrop10 - costPerKgPie;
+      // Conversión Alimenticia S2 + S3
+      const totalKgGained = Math.max(1, (exitWeight - weanWeight) * pigsSold);
+      const feedKgUsed = (p.alimento_ceba_kg && p.alimento_ceba_kg > 0)
+        ? p.alimento_ceba_kg
+        : (postWeanSacksEstimated * 40);
+      const feedConversion = feedKgUsed / totalKgGained;
+      const feedCostS2S3 = ((totals.sitio2.alimento || 0) + (totals.sitio3.alimento || 0)) * otrosFactor;
+      const feedCostPerKgGain = feedCostS2S3 / totalKgGained;
 
-      const mortPlus2 = Math.min(95, (p.mortalidad_ceba_pct || 0) + 2);
-      const pigsSoldPlus2 = Math.max(1, weanedPigs * (1 - mortPlus2 / 100));
-      const costKgPieMortPlus2 = (totalBatchCost / pigsSoldPlus2) / exitWeight;
+      // Simulación de Mortalidad Acumulada (Destete vs. Semana X de Sitio 3)
+      const totalWeeksS3 = Math.max(1, p.duracion_ceba_sem || 15);
+      const evalWeek = Math.max(1, Math.min(totalWeeksS3, p.semana_baja_eval || 12));
+      const weekRatio = evalWeek / totalWeeksS3;
+
+      const s3CostPerEntrant = totalSitio3Stage / pigsAfterS2;
+      const lossAtS2Avg = pigletUnitCost + (s2AddedPerEntrant * 0.65);
+      const lossAtEvalWeek = pigletUnitCost + s2AddedPerEntrant + (s3CostPerEntrant * weekRatio);
+      const avgLossS3 = pigletUnitCost + s2AddedPerEntrant + (s3CostPerEntrant * 0.65);
+      const burnedMortalityCapital = (deadS2 * lossAtS2Avg) + (deadS3 * avgLossS3);
+
+      // Resultado frente al mercado
+      const refPrice = parseFloat(p.precio_mercado_kg_pie) || 0;
+      const marketDiffPerKg = refPrice > 0 ? (refPrice - costPerKgPie) : 0;
+      const marketMarginPct = (refPrice > 0 && costPerKgPie > 0)
+        ? ((marketDiffPerKg / costPerKgPie) * 100)
+        : 0;
+      const profitPerPigMarket = marketDiffPerKg * exitWeight;
+      const profitBatchMarket = profitPerPigMarket * pigsSold;
 
       const metrics = {
         pha, dnp, destPorHembraAno, weanedPigs, totalSitio1, costPerWeaned, suggestedWeanedPrice,
-        pigsSold, totalCeba, totalBatchCost, costPerFinishedPig, exitWeight, weanWeight,
-        totalKgGained, feedKgUsed, feedConversion, feedCostPerKgGain,
-        costPerKgPie, breakEvenKgPie, suggestedKgPiePrice,
-        priceDrop10, marginAtDrop10, costKgPieMortPlus2,
+        pigletUnitCost, pigsAfterS2, deadS2, totalSitio2Stage, costPerPigEndS2,
+        pigsSold, deadS3, deadTotalPostWean, totalSitio3Stage, totalBatchCost,
+        costPerFinishedPig, exitWeight, weanWeight, feedConversion, feedCostPerKgGain,
+        costPerKgPie, suggestedKgPiePrice,
+        totalWeeksS3, evalWeek, lossAtS2Avg, lossAtEvalWeek, burnedMortalityCapital,
+        refPrice, marketDiffPerKg, marketMarginPct, profitPerPigMarket, profitBatchMarket,
         totals, deprecSitio1
       };
       metrics.insights = generateSmartDiagnosis(metrics, p);
@@ -1621,7 +1753,7 @@
 
       document.getElementById('kpiDestetoCost').textContent = `$${m.costPerWeaned.toFixed(2)}`;
       document.getElementById('kpiDestetoSub').textContent =
-        `Precio sug.: $${m.suggestedWeanedPrice.toFixed(2)} | Destetos: ${Math.round(m.weanedPigs)}`;
+        `Sitio 2 (Levante): $${m.costPerPigEndS2.toFixed(2)}/cerdo`;
 
       document.getElementById('kpiKgPieCost').textContent = `$${m.costPerKgPie.toFixed(2)} / kg`;
       document.getElementById('kpiKgPieSub').textContent =
@@ -1631,16 +1763,56 @@
       document.getElementById('kpiCaSub').textContent =
         `Alimento/kg ganado: $${m.feedCostPerKgGain.toFixed(2)}/kg`;
 
-      document.getElementById('kpiBreakEven').textContent = `$${m.breakEvenKgPie.toFixed(2)} / kg`;
-      document.getElementById('kpiBreakEvenSub').textContent =
-        `Inversión banda: $${m.totalBatchCost.toFixed(2)} (${Math.round(m.pigsSold)} a venta)`;
+      const marketCard = document.getElementById('kpiMarketCard');
+      const marketLabel = document.getElementById('kpiMarketLabel');
+      const marketValue = document.getElementById('kpiMarketValue');
+      const marketSub = document.getElementById('kpiMarketSub');
+
+      if (m.refPrice > 0) {
+        if (m.marketDiffPerKg >= 0) {
+          marketLabel.textContent = 'Ganando vs. Mercado';
+          marketValue.textContent = `+$${m.marketDiffPerKg.toFixed(2)} / kg`;
+          marketValue.style.color = 'var(--success)';
+          marketCard.style.borderLeftColor = 'var(--success)';
+          marketSub.textContent =
+            `Margen: +${m.marketMarginPct.toFixed(1)}% | +$${m.profitPerPigMarket.toFixed(2)}/cerdo ($${m.profitBatchMarket.toFixed(0)} banda)`;
+        } else {
+          marketLabel.textContent = 'Perdiendo vs. Mercado';
+          marketValue.textContent = `-$${Math.abs(m.marketDiffPerKg).toFixed(2)} / kg`;
+          marketValue.style.color = 'var(--danger)';
+          marketCard.style.borderLeftColor = 'var(--danger)';
+          marketSub.textContent =
+            `Brecha: ${m.marketMarginPct.toFixed(1)}% | -$${Math.abs(m.profitPerPigMarket).toFixed(2)}/cerdo (-$${Math.abs(m.profitBatchMarket).toFixed(0)} banda)`;
+        }
+      } else {
+        marketLabel.textContent = 'Margen Sugerido (Sin Precio Mkt)';
+        marketValue.textContent = `$${m.suggestedKgPiePrice.toFixed(2)} / kg`;
+        marketValue.style.color = 'var(--text)';
+        marketCard.style.borderLeftColor = 'var(--accent)';
+        marketSub.textContent = 'Define Precio Referencia Mercado en pestaña 2';
+      }
 
       document.getElementById('stripRepro').textContent =
         `${m.pha.toFixed(2)} P.H.A. | DNP: ${m.dnp.toFixed(1)} días | Dest/Hembra/Año: ${m.destPorHembraAno.toFixed(1)}`;
-      document.getElementById('stripPriceDrop').textContent =
-        `Venta a $${m.priceDrop10.toFixed(2)}/kg → ${m.marginAtDrop10 >= 0 ? '+' : ''}$${m.marginAtDrop10.toFixed(2)}/kg`;
-      document.getElementById('stripMortRise').textContent =
-        `Nuevo costo en pie: $${m.costKgPieMortPlus2.toFixed(2)}/kg (+$${(m.costKgPieMortPlus2 - m.costPerKgPie).toFixed(2)}/kg)`;
+      document.getElementById('stripMortalityCompare').textContent =
+        `Destete: $${m.pigletUnitCost.toFixed(2)}/cerdo | Sem. ${m.evalWeek}: $${m.lossAtEvalWeek.toFixed(2)}/cerdo`;
+      document.getElementById('stripMortalityLoss').textContent =
+        `${m.deadTotalPostWean.toFixed(1)} bajas → $${m.burnedMortalityCapital.toFixed(2)} invertidos sin vender`;
+
+      document.getElementById('mortWeekTitle').textContent = m.evalWeek;
+      document.getElementById('mortWeekLabel').textContent = m.evalWeek;
+      document.getElementById('mortWeanCost').textContent = `$${m.pigletUnitCost.toFixed(2)} / cerdo`;
+      document.getElementById('mortWeanDetail').textContent =
+        `Costo base del lechón destetado al cerrar Sitio 1.`;
+      document.getElementById('mortS2Cost').textContent = `$${m.lossAtS2Avg.toFixed(2)} / cerdo`;
+      document.getElementById('mortS2Detail').textContent =
+        `Incluye lechón desteto + alimento y sanidad de precebo.`;
+      document.getElementById('mortWeekCost').textContent = `$${m.lossAtEvalWeek.toFixed(2)} / cerdo`;
+      document.getElementById('mortWeekDetail').textContent =
+        `Lechón + Sitio 2 completo + ${m.evalWeek}/${m.totalWeeksS3} semanas de ceba.`;
+      document.getElementById('mortTotalBurned').textContent = `$${m.burnedMortalityCapital.toFixed(2)} en banda`;
+      document.getElementById('mortTotalDetail').textContent =
+        `${m.deadS2.toFixed(1)} bajas en Sitio 2 y ${m.deadS3.toFixed(1)} bajas en Sitio 3.`;
 
       updateSummaryAndChart(m.totals, m.deprecSitio1);
       renderDiagnosisCards(m.insights);
@@ -1660,15 +1832,17 @@
 
       tbody.innerHTML = labelsMap.map(([key, label]) => {
         const s1 = totals.sitio1[key] + (key === 'genetica' ? deprecSitio1 : 0);
-        const s23 = totals.ceba[key];
-        const rowTotal = s1 + s23;
+        const s2 = totals.sitio2[key];
+        const s3 = totals.sitio3[key];
+        const rowTotal = s1 + s2 + s3;
         chartLabels.push(label);
         chartValues.push(Number(rowTotal.toFixed(2)));
         return `
           <tr>
             <td>${label}</td>
             <td class="num">$${s1.toFixed(2)}</td>
-            <td class="num">$${s23.toFixed(2)}</td>
+            <td class="num">$${s2.toFixed(2)}</td>
+            <td class="num">$${s3.toFixed(2)}</td>
             <td class="num" style="font-weight:700;">$${rowTotal.toFixed(2)}</td>
           </tr>
         `;
@@ -1694,7 +1868,12 @@
     }
 
     function buildReportHTML(m) {
-      const stageLabel = s => s === 'sitios2_3_ceba' ? 'Sitios 2–3 (Ceba)' : 'Sitio 1 (Destete)';
+      const stageLabel = s => {
+        const st = normalizeStage(s);
+        if (st === 'sitio1_desteto') return 'Sitio 1 (Cría/Destete)';
+        if (st === 'sitio2_precebo') return 'Sitio 2 (Precebo)';
+        return 'Sitio 3 (Ceba)';
+      };
       const catLabel = c => ({
         alimento: 'Alimentos',
         sanidad: 'Sanidad',
@@ -1709,12 +1888,14 @@
         ['mano_obra_servicios', 'Mano de Obra y Servicios']
       ].map(([k, lbl]) => {
         const s1 = m.totals.sitio1[k] + (k === 'genetica' ? m.deprecSitio1 : 0);
-        const s23 = m.totals.ceba[k];
+        const s2 = m.totals.sitio2[k];
+        const s3 = m.totals.sitio3[k];
         return `<tr>
           <td>${lbl}</td>
           <td style="text-align:right;">$${s1.toFixed(2)}</td>
-          <td style="text-align:right;">$${s23.toFixed(2)}</td>
-          <td style="text-align:right;font-weight:700;">$${(s1 + s23).toFixed(2)}</td>
+          <td style="text-align:right;">$${s2.toFixed(2)}</td>
+          <td style="text-align:right;">$${s3.toFixed(2)}</td>
+          <td style="text-align:right;font-weight:700;">$${(s1 + s2 + s3).toFixed(2)}</td>
         </tr>`;
       }).join('');
 
@@ -1732,6 +1913,12 @@
         <td>${escapeHtml(ins.msg)}</td>
       </tr>`).join('');
 
+      const marketStatusText = m.refPrice > 0
+        ? (m.marketDiffPerKg >= 0
+            ? `Ganando +$${m.marketDiffPerKg.toFixed(2)}/kg (+${m.marketMarginPct.toFixed(1)}%)`
+            : `Perdiendo -$${Math.abs(m.marketDiffPerKg).toFixed(2)}/kg (${m.marketMarginPct.toFixed(1)}%)`)
+        : `Sugerido: $${m.suggestedKgPiePrice.toFixed(2)}/kg`;
+
       return `<!DOCTYPE html>
       <html lang="es"><head><meta charset="UTF-8"><title>Reporte de Costos — Ganadero Inteligente</title>
       <style>
@@ -1746,7 +1933,7 @@
         .kpi.acc{border-left-color:#d97706;}
         .kpi small{color:#64748b;font-weight:700;font-size:11px;display:block;}
         .kpi strong{font-size:18px;display:block;margin:3px 0;}
-        .sens{background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:8px 12px;font-size:12px;margin-bottom:14px;}
+        .mort{background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:14px;}
         h2{color:#14532d;font-size:14px;margin:16px 0 8px;border-bottom:1px solid #e2e8f0;padding-bottom:4px;}
         table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px;}
         th{background:#dcfce7;color:#14532d;padding:7px;border:1px solid #cbd5e1;text-align:left;}
@@ -1769,21 +1956,21 @@
         </div>
 
         <div class="kpis">
-          <div class="kpi"><small>COSTO LECHÓN DESTETO (SITIO 1)</small><strong>$${m.costPerWeaned.toFixed(2)}</strong><span>Precio sug.: $${m.suggestedWeanedPrice.toFixed(2)} (${Math.round(m.weanedPigs)} destetos)</span></div>
-          <div class="kpi acc"><small>COSTO KG EN PIE (SITIOS 1–3)</small><strong>$${m.costPerKgPie.toFixed(2)} / kg</strong><span>Cerdo (${m.exitWeight} kg): $${m.costPerFinishedPig.toFixed(2)} | Sug.: $${m.suggestedKgPiePrice.toFixed(2)}/kg</span></div>
-          <div class="kpi"><small>CONVERSIÓN ALIMENTICIA (CEBA)</small><strong>${m.feedConversion.toFixed(2)} : 1</strong><span>Alimento/kg ganado: $${m.feedCostPerKgGain.toFixed(2)}/kg</span></div>
-          <div class="kpi acc"><small>PUNTO DE EQUILIBRIO Y BANDA</small><strong>$${m.breakEvenKgPie.toFixed(2)} / kg</strong><span>Inversión total: $${m.totalBatchCost.toFixed(2)} (${Math.round(m.pigsSold)} a venta)</span></div>
+          <div class="kpi"><small>SITIO 1 · LECHÓN DESTETO</small><strong>$${m.costPerWeaned.toFixed(2)}</strong><span>Sitio 2 (Levante): $${m.costPerPigEndS2.toFixed(2)}/cerdo</span></div>
+          <div class="kpi acc"><small>SITIO 3 · COSTO KG EN PIE</small><strong>$${m.costPerKgPie.toFixed(2)} / kg</strong><span>Cerdo (${m.exitWeight} kg): $${m.costPerFinishedPig.toFixed(2)}</span></div>
+          <div class="kpi"><small>CONVERSIÓN ALIMENTICIA (S2–S3)</small><strong>${m.feedConversion.toFixed(2)} : 1</strong><span>Alimento/kg ganado: $${m.feedCostPerKgGain.toFixed(2)}/kg</span></div>
+          <div class="kpi acc"><small>RESULTADO VS. MERCADO</small><strong>${marketStatusText}</strong><span>Inversión banda: $${m.totalBatchCost.toFixed(2)} (${Math.round(m.pigsSold)} vendidos)</span></div>
         </div>
 
-        <div class="sens">
-          <strong>Sensibilidad Rápida:</strong> Si el mercado cae 10% ($${m.priceDrop10.toFixed(2)}/kg), el margen/kg pasa a <strong>${m.marginAtDrop10 >= 0 ? '+' : ''}$${m.marginAtDrop10.toFixed(2)}/kg</strong>. Si la mortalidad en ceba sube +2%, el costo en pie sube a <strong>$${m.costKgPieMortPlus2.toFixed(2)}/kg</strong>.
+        <div class="mort">
+          <strong>Costo Real de Mortalidad Acumulada:</strong> Una baja al destete cuesta <strong>$${m.pigletUnitCost.toFixed(2)}</strong>, mientras que una baja en la <strong>semana ${m.evalWeek} de engorde</strong> cuesta <strong>$${m.lossAtEvalWeek.toFixed(2)}</strong> reales (cerdo + alimento y sanidad acumulados). Capital perdido por bajas en S2 y S3: <strong>$${m.burnedMortalityCapital.toFixed(2)}</strong>.
         </div>
 
-        <h2>Diagnóstico Técnico: Alimentación, Sanidad, Conversión y Manejo</h2>
+        <h2>Diagnóstico Técnico: Alimentación, Sanidad, Mortalidad y Manejo</h2>
         <table><thead><tr><th>Área</th><th>Estado</th><th>Recomendación para el Productor</th></tr></thead><tbody>${diagRows}</tbody></table>
 
-        <h2>Resumen de Costos por Rubro y Etapa</h2>
-        <table><thead><tr><th>Rubro</th><th style="text-align:right;">Sitio 1 (Destete)</th><th style="text-align:right;">Sitios 2–3 (Ceba)</th><th style="text-align:right;">Total Banda</th></tr></thead><tbody>${rubroRows}</tbody></table>
+        <h2>Resumen de Costos por Etapa (Sitio 1, Sitio 2 y Sitio 3)</h2>
+        <table><thead><tr><th>Rubro</th><th style="text-align:right;">Sitio 1 (Cría)</th><th style="text-align:right;">Sitio 2 (Precebo)</th><th style="text-align:right;">Sitio 3 (Ceba)</th><th style="text-align:right;">Total Banda</th></tr></thead><tbody>${rubroRows}</tbody></table>
 
         <h2>Desglose de Insumos y Mano de Obra en la Banda</h2>
         <table><thead><tr><th>Etapa</th><th>Rubro</th><th>Concepto</th><th style="text-align:right;">Uso en Banda</th><th style="text-align:right;">Subtotal ($)</th></tr></thead><tbody>${detailRows}</tbody></table>
