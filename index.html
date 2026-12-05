@@ -102,7 +102,7 @@
       display: block;
       font-size: 0.74rem;
       color: var(--muted);
-      margin-top: 0.2rem;
+      margin-top: 0.25rem;
     }
 
     input, select {
@@ -294,16 +294,21 @@
       color: var(--muted);
     }
 
-    /* Quick Decision Strip & Mortality Box */
+    /* Quick Decision Strips & Mortality Box */
     .decision-strip {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 0.9rem 1.15rem;
-      margin-bottom: 1.5rem;
+      margin-bottom: 1rem;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 0.85rem;
+    }
+
+    .decision-strip.cash-strip {
+      margin-bottom: 1.5rem;
+      border-left: 4px solid var(--primary);
     }
 
     .decision-item {
@@ -695,7 +700,7 @@
         <div class="kpi-card accent" id="kpiMarketCard">
           <div class="kpi-label" id="kpiMarketLabel">Resultado vs. Mercado</div>
           <div class="kpi-value" id="kpiMarketValue">$0.00 / kg</div>
-          <div class="kpi-sub" id="kpiMarketSub">Ingresa precio de mercado en Sitio 3</div>
+          <div class="kpi-sub" id="kpiMarketSub">Ref. mkt: $0.00/kg</div>
         </div>
       </div>
 
@@ -712,6 +717,22 @@
         <div class="decision-item">
           <strong>Pérdida Acumulada por Mortalidad S2+S3</strong>
           <span id="stripMortalityLoss">0 bajas → $0.00 invertidos sin vender</span>
+        </div>
+      </div>
+
+      <!-- FRANJA DE FLUJO DE CAJA Y MARGEN DE CONTRIBUCIÓN -->
+      <div class="decision-strip cash-strip" id="cashFlowStrip">
+        <div class="decision-item">
+          <strong>Capital de Trabajo (Hasta Venta)</strong>
+          <span id="stripWorkingCapital">$0 total | Ejecutado: $0</span>
+        </div>
+        <div class="decision-item">
+          <strong>Liquidez Pendiente por Cubrir</strong>
+          <span id="stripCashRemaining">$0 por desembolsar en alimento/nómina</span>
+        </div>
+        <div class="decision-item">
+          <strong>Margen de Contribución</strong>
+          <span id="stripContribution">$0.00 / cerdo ($0 banda vs. ref.)</span>
         </div>
       </div>
 
@@ -808,10 +829,12 @@
                 <option value="false">Producido en Granja (Costo Sitio 1)</option>
                 <option value="true">Comprado Externo ($/lechón)</option>
               </select>
+              <small class="field-hint" id="ownPigletHint">Costo propio Sitio 1: $0.00 / lechón</small>
             </div>
-            <div class="form-group">
+            <div class="form-group" id="externalPigletGroup">
               <label for="externalPigletInput">Precio Compra Lechón Externo ($)</label>
               <input type="number" step="0.5" id="externalPigletInput" oninput="onParamInput()" />
+              <small class="field-hint" id="externalPigletHint">Solo aplica si el origen es Comprado Externo.</small>
             </div>
             <div class="form-group">
               <label for="p_peso_destete_kg">Peso Entrada Sitio 2 / Destete (kg)</label>
@@ -860,6 +883,7 @@
             <div class="form-group">
               <label for="p_precio_mercado_kg_pie">Precio Referencia Mercado ($/kg en pie)</label>
               <input type="number" step="0.01" id="p_precio_mercado_kg_pie" oninput="onParamInput()" />
+              <small class="field-hint">Referencia ingresada por el usuario/asesor para evaluar ganancia o pérdida.</small>
             </div>
           </div>
         </div>
@@ -895,7 +919,7 @@
       <!-- TAB 3: INVENTARIO EDITABLE -->
       <div id="tab-insumos" class="panel hidden">
         <h3>
-          <span>Inventario Editable por Etapa (Sitio 1, Sitio 2 y Sitio 3)</span>
+          <span>Registro Progresivo por Etapa (Sitio 1, Sitio 2 y Sitio 3)</span>
           <button class="btn-primary btn-sm" onclick="addInputRow()">+ Agregar Ítem</button>
         </h3>
         <div class="table-wrap">
@@ -903,6 +927,7 @@
             <thead>
               <tr>
                 <th>Etapa</th>
+                <th>Estado</th>
                 <th>Rubro</th>
                 <th>Concepto / Insumo</th>
                 <th class="num">Costo Envase/Saco ($)</th>
@@ -929,7 +954,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>Rubro</th>
+                  <th>Rubro / Concepto</th>
                   <th class="num">Sitio 1 (Cría)</th>
                   <th class="num">Sitio 2 (Precebo)</th>
                   <th class="num">Sitio 3 (Ceba)</th>
@@ -944,7 +969,7 @@
 
       <!-- TAB 5: DIAGNÓSTICO IA -->
       <div id="tab-diagnostico" class="panel hidden">
-        <h3>Diagnóstico Inteligente: Alimentación, Sanidad, Mortalidad Acumulada y Manejo</h3>
+        <h3>Diagnóstico Inteligente: Alimentación, Sanidad, Mortalidad Acumulada y Flujo de Caja</h3>
         <div id="diagnosisCards" class="diag-grid"></div>
       </div>
     </div>
@@ -982,7 +1007,7 @@
       <ul style="font-size:0.86rem; margin-left:1.25rem; margin-bottom:1rem; color:#374151;">
         <li>Múltiples granjas y bandas por cliente</li>
         <li>Desglose Sitio 1, Sitio 2 (Precebo) y Sitio 3 (Ceba)</li>
-        <li>Cálculo real de bajas acumuladas y Conversión Alimenticia</li>
+        <li>Cálculo real de bajas acumuladas, Conversión Alimenticia y Flujo de Caja</li>
       </ul>
       <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
         <button class="btn-secondary" onclick="closeModal('upgradeModal')">Cerrar</button>
@@ -1013,7 +1038,7 @@
     function normalizeStage(stage) {
       if (stage === 'sitio1_desteto') return 'sitio1_desteto';
       if (stage === 'sitio2_precebo') return 'sitio2_precebo';
-      return 'sitio3_ceba'; // Compatibilidad con registros previos 'sitios2_3_ceba'
+      return 'sitio3_ceba';
     }
 
     function initSupabase() {
@@ -1165,40 +1190,41 @@
 
     function getDefaultSeedInputs(farmId) {
       const rows = [
-        ['sitio1_desteto', 'alimento', 'Alimento Gestación (18 madres)', 32.00, 1, 103.50, 'per_batch_stage', 0, 4082],
-        ['sitio1_desteto', 'alimento', 'Alimento Lactante (18 madres)', 34.00, 1, 75.60, 'per_batch_stage', 0, 4082],
-        ['sitio1_desteto', 'alimento', 'Preiniciador Fase 3 (Maternidad)', 70.00, 1, 32.55, 'per_batch_stage', 0, 4082],
-        ['sitio1_desteto', 'genetica', 'Kits de Inseminación', 25.00, 1, 54, 'per_batch_stage', 0, 4082],
-        ['sitio1_desteto', 'sanidad', 'E. coli / Clostridium (Madres)', 90.00, 50, 36, 'per_batch_stage', 0, 4082],
-        ['sitio1_desteto', 'sanidad', 'Triple Reproductiva (Madres)', 190.00, 50, 18, 'per_batch_stage', 0, 4082],
-        ['sitio1_desteto', 'sanidad', 'Fenbendazol 10% (Madres)', 50.00, 50, 18, 'per_batch_stage', 0, 4082],
-        ['sitio1_desteto', 'sanidad', 'Vigantol ADE3 (Madres)', 50.00, 25, 18, 'per_batch_stage', 0, 4082],
-        ['sitio2_precebo', 'alimento', 'Alimento Inicio (Precebo)', 35.00, 1, 161.20, 'per_batch_stage', 0, 4082],
-        ['sitio2_precebo', 'sanidad', 'Micoplasma - Circovirus', 120.00, 50, 248, 'per_batch_stage', 0, 4082],
-        ['sitio2_precebo', 'sanidad', 'E. coli (Lechones)', 38.20, 50, 496, 'per_batch_stage', 0, 4082],
-        ['sitio2_precebo', 'sanidad', 'Ferrovit (Hierro)', 16.00, 50, 248, 'per_batch_stage', 0, 4082],
-        ['sitio2_precebo', 'mano_obra_servicios', 'Operador Precebo (Sitio 2)', 0, 1, 1, 'annual_diluted', 7200, 4082],
-        ['sitio3_ceba', 'alimento', 'Alimento Desarrollo / Engorde', 35.00, 1, 1022.38, 'per_batch_stage', 0, 4082],
-        ['sitio3_ceba', 'sanidad', 'Pleuroneumonía APP BACAP', 40.10, 50, 496, 'per_batch_stage', 0, 4082],
-        ['sitio3_ceba', 'sanidad', 'Estreptococo', 37.72, 50, 496, 'per_batch_stage', 0, 4082],
-        ['sitio3_ceba', 'sanidad', 'PPC (Cólera Porcino)', 29.00, 50, 248, 'per_batch_stage', 0, 4082],
-        ['sitio3_ceba', 'sanidad', 'Albendazol 10%', 60.00, 50, 248, 'per_batch_stage', 0, 4082],
-        ['sitio3_ceba', 'sanidad', 'Modificador Orgánico', 25.00, 100, 744, 'per_batch_stage', 0, 4082],
-        ['sitio3_ceba', 'mano_obra_servicios', 'Operadores Ceba y Administración', 0, 1, 1, 'annual_diluted', 35480, 4082]
+        ['sitio1_desteto', 'executed', 'alimento', 'Alimento Gestación (18 madres)', 32.00, 1, 103.50, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'executed', 'alimento', 'Alimento Lactante (18 madres)', 34.00, 1, 75.60, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'executed', 'alimento', 'Preiniciador Fase 3 (Maternidad)', 70.00, 1, 32.55, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'executed', 'genetica', 'Kits de Inseminación', 25.00, 1, 54, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'executed', 'sanidad', 'E. coli / Clostridium (Madres)', 90.00, 50, 36, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'executed', 'sanidad', 'Triple Reproductiva (Madres)', 190.00, 50, 18, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'executed', 'sanidad', 'Fenbendazol 10% (Madres)', 50.00, 50, 18, 'per_batch_stage', 0, 4082],
+        ['sitio1_desteto', 'executed', 'sanidad', 'Vigantol ADE3 (Madres)', 50.00, 25, 18, 'per_batch_stage', 0, 4082],
+        ['sitio2_precebo', 'executed', 'alimento', 'Alimento Inicio (Precebo)', 35.00, 1, 161.20, 'per_batch_stage', 0, 4082],
+        ['sitio2_precebo', 'executed', 'sanidad', 'Micoplasma - Circovirus', 120.00, 50, 248, 'per_batch_stage', 0, 4082],
+        ['sitio2_precebo', 'executed', 'sanidad', 'E. coli (Lechones)', 38.20, 50, 496, 'per_batch_stage', 0, 4082],
+        ['sitio2_precebo', 'executed', 'sanidad', 'Ferrovit (Hierro)', 16.00, 50, 248, 'per_batch_stage', 0, 4082],
+        ['sitio2_precebo', 'executed', 'mano_obra_servicios', 'Operador Precebo (Sitio 2)', 0, 1, 1, 'annual_diluted', 7200, 4082],
+        ['sitio3_ceba', 'planned', 'alimento', 'Alimento Desarrollo / Engorde', 35.00, 1, 1022.38, 'per_batch_stage', 0, 4082],
+        ['sitio3_ceba', 'planned', 'sanidad', 'Pleuroneumonía APP BACAP', 40.10, 50, 496, 'per_batch_stage', 0, 4082],
+        ['sitio3_ceba', 'planned', 'sanidad', 'Estreptococo', 37.72, 50, 496, 'per_batch_stage', 0, 4082],
+        ['sitio3_ceba', 'planned', 'sanidad', 'PPC (Cólera Porcino)', 29.00, 50, 248, 'per_batch_stage', 0, 4082],
+        ['sitio3_ceba', 'planned', 'sanidad', 'Albendazol 10%', 60.00, 50, 248, 'per_batch_stage', 0, 4082],
+        ['sitio3_ceba', 'planned', 'sanidad', 'Modificador Orgánico', 25.00, 100, 744, 'per_batch_stage', 0, 4082],
+        ['sitio3_ceba', 'planned', 'mano_obra_servicios', 'Operadores Ceba y Administración', 0, 1, 1, 'annual_diluted', 35480, 4082]
       ];
       return rows.map((r, idx) => ({
         id: 'inp-' + idx + '-' + Math.random().toString(36).slice(2, 6),
         farm_id: farmId,
         sort_order: idx,
         stage: r[0],
-        category: r[1],
-        name: r[2],
-        package_cost: r[3],
-        package_units: r[4],
-        units_used: r[5],
-        cost_basis: r[6],
-        annual_cost: r[7],
-        annual_pigs_divisor: r[8]
+        status: r[1],
+        category: r[2],
+        name: r[3],
+        package_cost: r[4],
+        package_units: r[5],
+        units_used: r[6],
+        cost_basis: r[7],
+        annual_cost: r[8],
+        annual_pigs_divisor: r[9]
       }));
     }
 
@@ -1364,11 +1390,28 @@
         if (el) el.value = p[k];
       });
       toggleDirectWeanedField();
+      toggleExternalPigletField();
     }
 
     function toggleDirectWeanedField() {
       const mode = document.getElementById('weanedModeSelect').value;
       document.getElementById('directWeanedGroup').classList.toggle('hidden', mode !== 'direct');
+    }
+
+    function toggleExternalPigletField() {
+      const isExternal = document.getElementById('buyExternalSelect').value === 'true';
+      const extInput = document.getElementById('externalPigletInput');
+      const extHint = document.getElementById('externalPigletHint');
+      const isPro = userProfile.plan_tier === 'pro';
+      if (extInput) {
+        extInput.disabled = !isPro || !isExternal;
+        extInput.style.opacity = isExternal ? '1' : '0.6';
+      }
+      if (extHint) {
+        extHint.textContent = isExternal
+          ? 'Activo: usando precio de compra externo para alimentar Sitio 2.'
+          : 'Inactivo: estás usando el costo real de producción de Sitio 1.';
+      }
     }
 
     function onParamInput() {
@@ -1384,6 +1427,7 @@
         if (el) currentFarm.params[k] = parseFloat(el.value) || 0;
       });
 
+      toggleExternalPigletField();
       recalculate();
       scheduleSave();
     }
@@ -1437,7 +1481,7 @@
     }
 
     // =========================================================================
-    // 4. INVENTARIO DE INSUMOS
+    // 4. INVENTARIO DE INSUMOS (REGISTRO PROGRESIVO POR ETAPA)
     // =========================================================================
     function calcRowSubtotal(item) {
       if (item.cost_basis === 'annual_diluted') {
@@ -1455,6 +1499,7 @@
       tbody.innerHTML = farmInputs.map((item, idx) => {
         const sub = calcRowSubtotal(item);
         const st = normalizeStage(item.stage);
+        const statusVal = item.status || 'executed';
         return `
           <tr>
             <td>
@@ -1462,6 +1507,12 @@
                 <option value="sitio1_desteto" ${st === 'sitio1_desteto' ? 'selected' : ''}>Sitio 1 (Destete)</option>
                 <option value="sitio2_precebo" ${st === 'sitio2_precebo' ? 'selected' : ''}>Sitio 2 (Precebo)</option>
                 <option value="sitio3_ceba" ${st === 'sitio3_ceba' ? 'selected' : ''}>Sitio 3 (Ceba)</option>
+              </select>
+            </td>
+            <td>
+              <select onchange="updateInputItem(${idx}, 'status', this.value)">
+                <option value="executed" ${statusVal === 'executed' ? 'selected' : ''}>Ejecutado</option>
+                <option value="planned" ${statusVal === 'planned' ? 'selected' : ''}>Pendiente</option>
               </select>
             </td>
             <td>
@@ -1491,6 +1542,7 @@
         farm_id: currentFarm.id,
         sort_order: farmInputs.length,
         stage: 'sitio2_precebo',
+        status: 'executed',
         category: 'alimento',
         name: 'Nuevo Insumo',
         package_cost: 30,
@@ -1537,7 +1589,7 @@
     }
 
     // =========================================================================
-    // 5. MOTOR DE CÁLCULO: SITIO 1, SITIO 2, SITIO 3 Y MORTALIDAD ACUMULADA
+    // 5. MOTOR DE CÁLCULO: SITIO 1, SITIO 2, SITIO 3, MORTALIDAD Y FLUJO DE CAJA
     // =========================================================================
     function generateSmartDiagnosis(m, p) {
       const insights = [];
@@ -1546,20 +1598,27 @@
         if (m.costPerKgPie > m.refPrice) {
           const diff = (m.costPerKgPie - m.refPrice).toFixed(2);
           insights.push({
-            area: 'Rentabilidad vs. Mercado',
+            area: 'Rentabilidad vs. Ref. Mercado ($' + m.refPrice.toFixed(2) + '/kg)',
             status: 'Perdiendo',
             tone: 'alert',
-            msg: `Tu costo en pie ($${m.costPerKgPie.toFixed(2)}/kg) supera el precio de referencia ($${m.refPrice.toFixed(2)}/kg) por $${diff}/kg. Prioriza reducir bajas tardías en Sitio 3 y optimizar conversión alimenticia.`
+            msg: `Tu costo en pie ($${m.costPerKgPie.toFixed(2)}/kg) supera tu referencia de mercado ($${m.refPrice.toFixed(2)}/kg) por $${diff}/kg. Revisa bajas tardías en Sitio 3 y conversión alimenticia.`
           });
         } else {
           insights.push({
-            area: 'Rentabilidad vs. Mercado',
+            area: 'Rentabilidad vs. Ref. Mercado ($' + m.refPrice.toFixed(2) + '/kg)',
             status: 'Ganando',
             tone: 'ok',
-            msg: `Estás ganando +$${m.marketDiffPerKg.toFixed(2)}/kg (+${m.marketMarginPct.toFixed(1)}%) frente al mercado ($${m.refPrice.toFixed(2)}/kg), generando +$${m.profitPerPigMarket.toFixed(2)} por cerdo vendido.`
+            msg: `Ganas +$${m.marketDiffPerKg.toFixed(2)}/kg (+${m.marketMarginPct.toFixed(1)}%) frente a tu referencia de $${m.refPrice.toFixed(2)}/kg, con +$${m.profitPerPigMarket.toFixed(2)} por cerdo vendido.`
           });
         }
       }
+
+      insights.push({
+        area: 'Flujo de Caja y Contribución',
+        status: `$${m.cashRemainingToSale.toFixed(0)} por cubrir`,
+        tone: m.cashRemainingToSale > 0 ? 'warn' : 'ok',
+        msg: `La banda exige $${m.workingCapitalTotal.toFixed(0)} de capital de trabajo operativo ($${m.cashExecuted.toFixed(0)} ejecutados; $${m.cashRemainingToSale.toFixed(0)} pendientes por desembolsar). Margen de contribución: $${m.contributionMarginPerPig.toFixed(2)}/cerdo.`
+      });
 
       insights.push({
         area: `Mortalidad Acumulada (Sem. ${m.evalWeek} vs. Destete)`,
@@ -1595,15 +1654,6 @@
         }
       }
 
-      if (m.pha < 2.25 || m.dnp > 18) {
-        insights.push({
-          area: 'Manejo Reproductivo (Sitio 1)',
-          status: 'Mejora',
-          tone: 'warn',
-          msg: `Tienes ${m.pha.toFixed(2)} P.H.A. y ${m.dnp.toFixed(1)} días no productivos. Reducir días abiertos baja el costo fijo de cada lechón destetado.`
-        });
-      }
-
       return insights;
     }
 
@@ -1624,7 +1674,6 @@
     function getReportMetrics() {
       const p = currentFarm.params;
 
-      // Sitio 1: Reproducción y Lechón Desteto
       const gest = Math.max(1, p.gestacion_dias || 115);
       const lact = Math.max(0, p.lactancia_dias || 28);
       const idc = Math.max(0, p.idc_dias || 7);
@@ -1650,19 +1699,34 @@
       };
 
       let postWeanSacksEstimated = 0;
+      let cashExecutedItems = 0;
+      let cashPlannedItems = 0;
+      let variableCostS2S3 = 0;
+
       farmInputs.forEach(item => {
         const sub = calcRowSubtotal(item);
         const cat = totals.sitio1[item.category] !== undefined ? item.category : 'alimento';
         const st = normalizeStage(item.stage);
+        const isExecuted = (item.status || 'executed') === 'executed';
+
+        if (isExecuted) cashExecutedItems += sub;
+        else cashPlannedItems += sub;
+
         if (st === 'sitio2_precebo') {
           totals.sitio2[cat] += sub;
           if (item.category === 'alimento' && item.cost_basis !== 'annual_diluted') {
             postWeanSacksEstimated += parseFloat(item.units_used) || 0;
           }
+          if (item.category === 'alimento' || item.category === 'sanidad') {
+            variableCostS2S3 += sub;
+          }
         } else if (st === 'sitio3_ceba') {
           totals.sitio3[cat] += sub;
           if (item.category === 'alimento' && item.cost_basis !== 'annual_diluted') {
             postWeanSacksEstimated += parseFloat(item.units_used) || 0;
+          }
+          if (item.category === 'alimento' || item.category === 'sanidad') {
+            variableCostS2S3 += sub;
           }
         } else {
           totals.sitio1[cat] += sub;
@@ -1674,8 +1738,8 @@
       const costPerWeaned = totalSitio1 / weanedPigs;
       const suggestedWeanedPrice = costPerWeaned * (1 + Math.max(0, p.margen_desteto_pct || 0) / 100);
 
-      // Sitio 2: Precebo / Levante
-      const pigletUnitCost = currentFarm.buy_external_piglets
+      const isExternalPiglet = Boolean(currentFarm.buy_external_piglets);
+      const pigletUnitCost = isExternalPiglet
         ? (currentFarm.external_piglet_cost || 0)
         : costPerWeaned;
       const pigletBatchCost = pigletUnitCost * weanedPigs;
@@ -1689,7 +1753,6 @@
       const costPerPigEndS2 = accumCostEndS2 / pigsAfterS2;
       const s2AddedPerEntrant = totalSitio2Stage / weanedPigs;
 
-      // Sitio 3: Ceba / Engorde
       const survS3 = Math.max(0, Math.min(1, 1 - (p.mortalidad_ceba_pct || 0) / 100));
       const pigsSold = Math.max(1, pigsAfterS2 * survS3);
       const deadS3 = Math.max(0, pigsAfterS2 - pigsSold);
@@ -1704,7 +1767,6 @@
       const costPerKgPie = costPerFinishedPig / exitWeight;
       const suggestedKgPiePrice = costPerKgPie * (1 + Math.max(0, p.margen_pie_pct || 0) / 100);
 
-      // Conversión Alimenticia S2 + S3
       const totalKgGained = Math.max(1, (exitWeight - weanWeight) * pigsSold);
       const feedKgUsed = (p.alimento_ceba_kg && p.alimento_ceba_kg > 0)
         ? p.alimento_ceba_kg
@@ -1713,7 +1775,6 @@
       const feedCostS2S3 = ((totals.sitio2.alimento || 0) + (totals.sitio3.alimento || 0)) * otrosFactor;
       const feedCostPerKgGain = feedCostS2S3 / totalKgGained;
 
-      // Simulación de Mortalidad Acumulada (Destete vs. Semana X de Sitio 3)
       const totalWeeksS3 = Math.max(1, p.duracion_ceba_sem || 15);
       const evalWeek = Math.max(1, Math.min(totalWeeksS3, p.semana_baja_eval || 12));
       const weekRatio = evalWeek / totalWeeksS3;
@@ -1724,7 +1785,6 @@
       const avgLossS3 = pigletUnitCost + s2AddedPerEntrant + (s3CostPerEntrant * 0.65);
       const burnedMortalityCapital = (deadS2 * lossAtS2Avg) + (deadS3 * avgLossS3);
 
-      // Resultado frente al mercado
       const refPrice = parseFloat(p.precio_mercado_kg_pie) || 0;
       const marketDiffPerKg = refPrice > 0 ? (refPrice - costPerKgPie) : 0;
       const marketMarginPct = (refPrice > 0 && costPerKgPie > 0)
@@ -1733,14 +1793,31 @@
       const profitPerPigMarket = marketDiffPerKg * exitWeight;
       const profitBatchMarket = profitPerPigMarket * pigsSold;
 
+      // Flujo de Caja / Capital de Trabajo y Margen de Contribución
+      const pigletCashCost = isExternalPiglet
+        ? pigletBatchCost
+        : Math.max(0, totalSitio1 - (deprecSitio1 * otrosFactor));
+      const workingCapitalTotal = pigletCashCost + totalSitio2Stage + totalSitio3Stage;
+      const cashExecuted = (isExternalPiglet ? pigletBatchCost : pigletCashCost) + (cashExecutedItems * otrosFactor);
+      const cashPlanned = cashPlannedItems * otrosFactor;
+      const cashRemainingToSale = Math.max(0, workingCapitalTotal - cashExecuted);
+
+      const variableCostsBatch = pigletCashCost + (variableCostS2S3 * otrosFactor);
+      const grossRevenueEst = refPrice > 0 ? (refPrice * exitWeight * pigsSold) : 0;
+      const contributionMarginBatch = grossRevenueEst > 0 ? (grossRevenueEst - variableCostsBatch) : 0;
+      const contributionMarginPerPig = pigsSold > 0 ? (contributionMarginBatch / pigsSold) : 0;
+
       const metrics = {
         pha, dnp, destPorHembraAno, weanedPigs, totalSitio1, costPerWeaned, suggestedWeanedPrice,
-        pigletUnitCost, pigsAfterS2, deadS2, totalSitio2Stage, costPerPigEndS2,
+        isExternalPiglet, pigletUnitCost, pigletBatchCost,
+        pigsAfterS2, deadS2, totalSitio2Stage, costPerPigEndS2,
         pigsSold, deadS3, deadTotalPostWean, totalSitio3Stage, totalBatchCost,
         costPerFinishedPig, exitWeight, weanWeight, feedConversion, feedCostPerKgGain,
         costPerKgPie, suggestedKgPiePrice,
         totalWeeksS3, evalWeek, lossAtS2Avg, lossAtEvalWeek, burnedMortalityCapital,
         refPrice, marketDiffPerKg, marketMarginPct, profitPerPigMarket, profitBatchMarket,
+        workingCapitalTotal, cashExecuted, cashPlanned, cashRemainingToSale,
+        contributionMarginBatch, contributionMarginPerPig,
         totals, deprecSitio1
       };
       metrics.insights = generateSmartDiagnosis(metrics, p);
@@ -1775,22 +1852,30 @@
           marketValue.style.color = 'var(--success)';
           marketCard.style.borderLeftColor = 'var(--success)';
           marketSub.textContent =
-            `Margen: +${m.marketMarginPct.toFixed(1)}% | +$${m.profitPerPigMarket.toFixed(2)}/cerdo ($${m.profitBatchMarket.toFixed(0)} banda)`;
+            `Ref: $${m.refPrice.toFixed(2)}/kg (+${m.marketMarginPct.toFixed(1)}%) | +$${m.profitPerPigMarket.toFixed(2)}/cerdo`;
         } else {
           marketLabel.textContent = 'Perdiendo vs. Mercado';
           marketValue.textContent = `-$${Math.abs(m.marketDiffPerKg).toFixed(2)} / kg`;
           marketValue.style.color = 'var(--danger)';
           marketCard.style.borderLeftColor = 'var(--danger)';
           marketSub.textContent =
-            `Brecha: ${m.marketMarginPct.toFixed(1)}% | -$${Math.abs(m.profitPerPigMarket).toFixed(2)}/cerdo (-$${Math.abs(m.profitBatchMarket).toFixed(0)} banda)`;
+            `Ref: $${m.refPrice.toFixed(2)}/kg (${m.marketMarginPct.toFixed(1)}%) | -$${Math.abs(m.profitPerPigMarket).toFixed(2)}/cerdo`;
         }
       } else {
-        marketLabel.textContent = 'Margen Sugerido (Sin Precio Mkt)';
+        marketLabel.textContent = 'Margen Sugerido (Sin Ref.)';
         marketValue.textContent = `$${m.suggestedKgPiePrice.toFixed(2)} / kg`;
         marketValue.style.color = 'var(--text)';
         marketCard.style.borderLeftColor = 'var(--accent)';
-        marketSub.textContent = 'Define Precio Referencia Mercado en pestaña 2';
+        marketSub.textContent = 'Ingresa Precio Referencia Mercado en pestaña 2';
       }
+
+      const ownHint = document.getElementById('ownPigletHint');
+      if (ownHint) {
+        ownHint.textContent = m.isExternalPiglet
+          ? `Costo propio Sitio 1: $${m.costPerWeaned.toFixed(2)} / lechón (actualmente usando externo)`
+          : `Costo propio Sitio 1: $${m.costPerWeaned.toFixed(2)} / lechón (activo en Sitio 2)`;
+      }
+      toggleExternalPigletField();
 
       document.getElementById('stripRepro').textContent =
         `${m.pha.toFixed(2)} P.H.A. | DNP: ${m.dnp.toFixed(1)} días | Dest/Hembra/Año: ${m.destPorHembraAno.toFixed(1)}`;
@@ -1799,11 +1884,20 @@
       document.getElementById('stripMortalityLoss').textContent =
         `${m.deadTotalPostWean.toFixed(1)} bajas → $${m.burnedMortalityCapital.toFixed(2)} invertidos sin vender`;
 
+      document.getElementById('stripWorkingCapital').textContent =
+        `$${m.workingCapitalTotal.toFixed(0)} total | Ejecutado: $${m.cashExecuted.toFixed(0)}`;
+      document.getElementById('stripCashRemaining').textContent =
+        `$${m.cashRemainingToSale.toFixed(0)} por desembolsar (Pendiente plan: $${m.cashPlanned.toFixed(0)})`;
+      document.getElementById('stripContribution').textContent = m.refPrice > 0
+        ? `$${m.contributionMarginPerPig.toFixed(2)} / cerdo ($${m.contributionMarginBatch.toFixed(0)} banda)`
+        : 'Define Precio Ref. Mercado para ver contribución';
+
       document.getElementById('mortWeekTitle').textContent = m.evalWeek;
       document.getElementById('mortWeekLabel').textContent = m.evalWeek;
       document.getElementById('mortWeanCost').textContent = `$${m.pigletUnitCost.toFixed(2)} / cerdo`;
-      document.getElementById('mortWeanDetail').textContent =
-        `Costo base del lechón destetado al cerrar Sitio 1.`;
+      document.getElementById('mortWeanDetail').textContent = m.isExternalPiglet
+        ? `Precio de compra externo del lechón al entrar a Sitio 2.`
+        : `Costo de producción del lechón destetado al cerrar Sitio 1.`;
       document.getElementById('mortS2Cost').textContent = `$${m.lossAtS2Avg.toFixed(2)} / cerdo`;
       document.getElementById('mortS2Detail').textContent =
         `Incluye lechón desteto + alimento y sanidad de precebo.`;
@@ -1814,11 +1908,11 @@
       document.getElementById('mortTotalDetail').textContent =
         `${m.deadS2.toFixed(1)} bajas en Sitio 2 y ${m.deadS3.toFixed(1)} bajas en Sitio 3.`;
 
-      updateSummaryAndChart(m.totals, m.deprecSitio1);
+      updateSummaryAndChart(m.totals, m.deprecSitio1, m);
       renderDiagnosisCards(m.insights);
     }
 
-    function updateSummaryAndChart(totals, deprecSitio1) {
+    function updateSummaryAndChart(totals, deprecSitio1, m) {
       const labelsMap = [
         ['alimento', 'Alimentos'],
         ['sanidad', 'Sanidad'],
@@ -1830,7 +1924,7 @@
       const chartValues = [];
       const chartLabels = [];
 
-      tbody.innerHTML = labelsMap.map(([key, label]) => {
+      const rowsHtml = labelsMap.map(([key, label]) => {
         const s1 = totals.sitio1[key] + (key === 'genetica' ? deprecSitio1 : 0);
         const s2 = totals.sitio2[key];
         const s3 = totals.sitio3[key];
@@ -1847,6 +1941,22 @@
           </tr>
         `;
       }).join('');
+
+      const pigletSourceLabel = m.isExternalPiglet
+        ? `Lechón Entrante a Sitio 2 (Compra Externa · ${Math.round(m.weanedPigs)} lechones)`
+        : `Lechón Entrante a Sitio 2 (Costo Propio Sitio 1 · ${Math.round(m.weanedPigs)} lechones)`;
+
+      const pigletRowHtml = `
+        <tr style="background:#f8fafc;">
+          <td><strong>${escapeHtml(pigletSourceLabel)}</strong></td>
+          <td class="num">${m.isExternalPiglet ? '—' : '$' + m.pigletBatchCost.toFixed(2)}</td>
+          <td class="num">$${m.pigletBatchCost.toFixed(2)}</td>
+          <td class="num">—</td>
+          <td class="num" style="font-weight:700;">$${m.pigletBatchCost.toFixed(2)}</td>
+        </tr>
+      `;
+
+      tbody.innerHTML = rowsHtml + pigletRowHtml;
 
       const canvas = document.getElementById('costChart');
       if (!canvas || typeof Chart === 'undefined') return;
@@ -1874,6 +1984,7 @@
         if (st === 'sitio2_precebo') return 'Sitio 2 (Precebo)';
         return 'Sitio 3 (Ceba)';
       };
+      const statusLabel = st => (st === 'planned' ? 'Pendiente' : 'Ejecutado');
       const catLabel = c => ({
         alimento: 'Alimentos',
         sanidad: 'Sanidad',
@@ -1901,6 +2012,7 @@
 
       const detailRows = farmInputs.map(item => `<tr>
         <td>${escapeHtml(stageLabel(item.stage))}</td>
+        <td>${escapeHtml(statusLabel(item.status))}</td>
         <td>${escapeHtml(catLabel(item.category))}</td>
         <td>${escapeHtml(item.name)}</td>
         <td style="text-align:right;">${Number(item.units_used || 0).toFixed(2)}</td>
@@ -1915,9 +2027,13 @@
 
       const marketStatusText = m.refPrice > 0
         ? (m.marketDiffPerKg >= 0
-            ? `Ganando +$${m.marketDiffPerKg.toFixed(2)}/kg (+${m.marketMarginPct.toFixed(1)}%)`
-            : `Perdiendo -$${Math.abs(m.marketDiffPerKg).toFixed(2)}/kg (${m.marketMarginPct.toFixed(1)}%)`)
+            ? `Ganando +$${m.marketDiffPerKg.toFixed(2)}/kg (Ref: $${m.refPrice.toFixed(2)})`
+            : `Perdiendo -$${Math.abs(m.marketDiffPerKg).toFixed(2)}/kg (Ref: $${m.refPrice.toFixed(2)})`)
         : `Sugerido: $${m.suggestedKgPiePrice.toFixed(2)}/kg`;
+
+      const lechonOrigenTexto = m.isExternalPiglet
+        ? `Compra Externa ($${m.pigletUnitCost.toFixed(2)}/lechón)`
+        : `Costo Propio Sitio 1 ($${m.costPerWeaned.toFixed(2)}/lechón)`;
 
       return `<!DOCTYPE html>
       <html lang="es"><head><meta charset="UTF-8"><title>Reporte de Costos — Ganadero Inteligente</title>
@@ -1933,7 +2049,8 @@
         .kpi.acc{border-left-color:#d97706;}
         .kpi small{color:#64748b;font-weight:700;font-size:11px;display:block;}
         .kpi strong{font-size:18px;display:block;margin:3px 0;}
-        .mort{background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:14px;}
+        .mort{background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:10px;}
+        .cash{background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:14px;}
         h2{color:#14532d;font-size:14px;margin:16px 0 8px;border-bottom:1px solid #e2e8f0;padding-bottom:4px;}
         table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px;}
         th{background:#dcfce7;color:#14532d;padding:7px;border:1px solid #cbd5e1;text-align:left;}
@@ -1951,7 +2068,7 @@
           </div>
           <div style="text-align:right;font-size:12px;color:#475569;">
             <div><strong>Fecha:</strong> ${new Date().toLocaleDateString('es-VE')}</div>
-            <div><strong>P.H.A.:</strong> ${m.pha.toFixed(2)} | <strong>DNP:</strong> ${m.dnp.toFixed(1)} días</div>
+            <div><strong>Origen Lechón S2:</strong> ${escapeHtml(lechonOrigenTexto)}</div>
           </div>
         </div>
 
@@ -1962,18 +2079,22 @@
           <div class="kpi acc"><small>RESULTADO VS. MERCADO</small><strong>${marketStatusText}</strong><span>Inversión banda: $${m.totalBatchCost.toFixed(2)} (${Math.round(m.pigsSold)} vendidos)</span></div>
         </div>
 
+        <div class="cash">
+          <strong>Flujo de Caja y Contribución:</strong> Capital de trabajo operativo hasta venta: <strong>$${m.workingCapitalTotal.toFixed(2)}</strong> (Ejecutado: <strong>$${m.cashExecuted.toFixed(2)}</strong> | Pendiente por desembolsar: <strong>$${m.cashRemainingToSale.toFixed(2)}</strong>). Margen de contribución: <strong>$${m.contributionMarginPerPig.toFixed(2)}/cerdo</strong> (<strong>$${m.contributionMarginBatch.toFixed(2)}</strong> en banda vs. referencia).
+        </div>
+
         <div class="mort">
           <strong>Costo Real de Mortalidad Acumulada:</strong> Una baja al destete cuesta <strong>$${m.pigletUnitCost.toFixed(2)}</strong>, mientras que una baja en la <strong>semana ${m.evalWeek} de engorde</strong> cuesta <strong>$${m.lossAtEvalWeek.toFixed(2)}</strong> reales (cerdo + alimento y sanidad acumulados). Capital perdido por bajas en S2 y S3: <strong>$${m.burnedMortalityCapital.toFixed(2)}</strong>.
         </div>
 
-        <h2>Diagnóstico Técnico: Alimentación, Sanidad, Mortalidad y Manejo</h2>
+        <h2>Diagnóstico Técnico: Alimentación, Sanidad, Mortalidad y Flujo de Caja</h2>
         <table><thead><tr><th>Área</th><th>Estado</th><th>Recomendación para el Productor</th></tr></thead><tbody>${diagRows}</tbody></table>
 
         <h2>Resumen de Costos por Etapa (Sitio 1, Sitio 2 y Sitio 3)</h2>
         <table><thead><tr><th>Rubro</th><th style="text-align:right;">Sitio 1 (Cría)</th><th style="text-align:right;">Sitio 2 (Precebo)</th><th style="text-align:right;">Sitio 3 (Ceba)</th><th style="text-align:right;">Total Banda</th></tr></thead><tbody>${rubroRows}</tbody></table>
 
-        <h2>Desglose de Insumos y Mano de Obra en la Banda</h2>
-        <table><thead><tr><th>Etapa</th><th>Rubro</th><th>Concepto</th><th style="text-align:right;">Uso en Banda</th><th style="text-align:right;">Subtotal ($)</th></tr></thead><tbody>${detailRows}</tbody></table>
+        <h2>Desglose Progresivo de Insumos y Mano de Obra en la Banda</h2>
+        <table><thead><tr><th>Etapa</th><th>Estado</th><th>Rubro</th><th>Concepto</th><th style="text-align:right;">Uso en Banda</th><th style="text-align:right;">Subtotal ($)</th></tr></thead><tbody>${detailRows}</tbody></table>
       </body></html>`;
     }
 
