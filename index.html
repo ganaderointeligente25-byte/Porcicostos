@@ -675,7 +675,8 @@
             <input type="text" id="batchNameInput" onchange="updateFarmMeta()" />
           </div>
         </div>
-        <div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button class="btn-secondary btn-sm" onclick="flushSave()">Guardar Cambios</button>
           <button class="btn-primary btn-sm" onclick="createNewFarm()">+ Nueva Granja (Pro)</button>
         </div>
       </div>
@@ -1130,6 +1131,7 @@
     }
 
     async function signOut() {
+      await flushSave();
       if (supabaseClient && !demoMode) await supabaseClient.auth.signOut();
       location.reload();
     }
@@ -1296,6 +1298,9 @@
     }
 
     async function selectFarm(farmId) {
+      if (currentFarm && currentFarm.id !== farmId) {
+        await flushSave();
+      }
       currentFarm = farms.find(f => f.id === farmId);
       if (!currentFarm) return;
       currentFarm.params = { ...getDefaultParams(), ...(currentFarm.params || {}) };
@@ -1308,7 +1313,10 @@
           .order('sort_order', { ascending: true });
         farmInputs = inputs || [];
       } else {
-        farmInputs = farmInputs.filter(i => i.farm_id === farmId);
+        const allSaved = JSON.parse(localStorage.getItem('porci_demo_data') || '{}');
+        const savedForFarm = (allSaved.farmInputs || []).filter(i => i.farm_id === farmId);
+        const memForFarm = farmInputs.filter(i => i.farm_id === farmId);
+        farmInputs = memForFarm.length ? memForFarm : savedForFarm;
       }
 
       populateForm();
@@ -1321,6 +1329,7 @@
         openUpgradeModal();
         return;
       }
+      await flushSave();
       const name = prompt('Nombre de la nueva granja o cliente:', 'Granja Nueva');
       if (!name) return;
 
@@ -1446,12 +1455,19 @@
       saveTimer = setTimeout(persistChanges, 500);
     }
 
+    async function flushSave() {
+      clearTimeout(saveTimer);
+      await persistChanges();
+    }
+
     function persistDemo() {
+      if (!currentFarm) return;
       const allSaved = JSON.parse(localStorage.getItem('porci_demo_data') || '{}');
-      const existingInputs = (allSaved.farmInputs || []).filter(i => i.farm_id !== currentFarm.id);
+      const otherFarmInputs = (allSaved.farmInputs || []).filter(i => i.farm_id !== currentFarm.id);
+      const currentFarmInputs = farmInputs.filter(i => i.farm_id === currentFarm.id);
       localStorage.setItem('porci_demo_data', JSON.stringify({
         farms,
-        farmInputs: existingInputs.concat(farmInputs)
+        farmInputs: otherFarmInputs.concat(currentFarmInputs)
       }));
     }
 
@@ -1477,7 +1493,43 @@
         })
         .eq('id', currentFarm.id);
 
-      document.getElementById('saveStatus').textContent = error ? 'Error al guardar' : 'Sincronizado ✓';
+      let inputError = null;
+      for (let idx = 0; idx < farmInputs.length; idx++) {
+        const item = farmInputs[idx];
+        const rowPayload = {
+          farm_id: currentFarm.id,
+          sort_order: idx,
+          stage: item.stage,
+          status: item.status || 'executed',
+          category: item.category,
+          name: item.name,
+          package_cost: item.package_cost,
+          package_units: item.package_units,
+          units_used: item.units_used,
+          cost_basis: item.cost_basis,
+          annual_cost: item.annual_cost,
+          annual_pigs_divisor: item.annual_pigs_divisor
+        };
+        if (item.id && !String(item.id).startsWith('inp-')) {
+          const { error: upErr } = await supabaseClient
+            .from('farm_inputs')
+            .update(rowPayload)
+            .eq('id', item.id);
+          if (upErr) inputError = upErr;
+        } else {
+          const { data: insData, error: insErr } = await supabaseClient
+            .from('farm_inputs')
+            .insert(rowPayload)
+            .select()
+            .single();
+          if (insErr) inputError = insErr;
+          else if (insData) farmInputs[idx] = insData;
+        }
+      }
+
+      document.getElementById('saveStatus').textContent = (error || inputError)
+        ? 'Error al guardar'
+        : 'Sincronizado ✓';
     }
 
     // =========================================================================
