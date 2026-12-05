@@ -923,6 +923,9 @@
           <span>Registro Progresivo por Etapa (Sitio 1, Sitio 2 y Sitio 3)</span>
           <button class="btn-primary btn-sm" onclick="addInputRow()">+ Agregar Ítem</button>
         </h3>
+        <p class="field-hint" style="margin-bottom:0.75rem;">
+          Para mano de obra anual (ej. $3,300/año), ingresa el monto en <strong>Costo Anual (MO)</strong> y define en <strong>Divisor (Cerdo/Anim.)</strong> entre cuántos animales/cerdos prorratear (usa <code>1</code> si deseas imputar el 100% a la banda).
+        </p>
         <div class="table-wrap">
           <table>
             <thead>
@@ -935,6 +938,7 @@
                 <th class="num">Unidades/Envase</th>
                 <th class="num">Uso en Banda</th>
                 <th class="num">Costo Anual (MO)</th>
+                <th class="num">Divisor (Cerdo/Anim.)</th>
                 <th class="num">Subtotal Banda ($)</th>
                 <th></th>
               </tr>
@@ -1120,7 +1124,6 @@
 
       const { data, error } = await supabaseClient.auth.signUp({ email, password });
       if (error) {
-        msgEl.style.color = 'var(--danger)';
         msgEl.textContent = error.message;
         return;
       }
@@ -1508,7 +1511,7 @@
           units_used: item.units_used,
           cost_basis: item.cost_basis,
           annual_cost: item.annual_cost,
-          annual_pigs_divisor: item.annual_pigs_divisor
+          annual_pigs_divisor: item.annual_pigs_divisor || 1
         };
         if (item.id && !String(item.id).startsWith('inp-')) {
           const { error: upErr } = await supabaseClient
@@ -1536,9 +1539,10 @@
     // 4. INVENTARIO DE INSUMOS (REGISTRO PROGRESIVO POR ETAPA)
     // =========================================================================
     function calcRowSubtotal(item) {
-      if (item.cost_basis === 'annual_diluted') {
+      const annualVal = parseFloat(item.annual_cost) || 0;
+      if (item.cost_basis === 'annual_diluted' || (item.category === 'mano_obra_servicios' && annualVal > 0)) {
         const divisor = Math.max(1, parseFloat(item.annual_pigs_divisor) || 1);
-        return (parseFloat(item.annual_cost) || 0) / divisor;
+        return annualVal / divisor;
       }
       const pkgUnits = Math.max(1, parseFloat(item.package_units) || 1);
       const pkgCost = parseFloat(item.package_cost) || 0;
@@ -1552,6 +1556,7 @@
         const sub = calcRowSubtotal(item);
         const st = normalizeStage(item.stage);
         const statusVal = item.status || 'executed';
+        const divisorVal = item.annual_pigs_divisor || 1;
         return `
           <tr>
             <td>
@@ -1580,6 +1585,7 @@
             <td class="num"><input type="number" step="1" value="${item.package_units}" onchange="updateInputItem(${idx}, 'package_units', parseFloat(this.value)||1)" /></td>
             <td class="num"><input type="number" step="0.01" value="${item.units_used}" onchange="updateInputItem(${idx}, 'units_used', parseFloat(this.value)||0)" /></td>
             <td class="num"><input type="number" step="1" value="${item.annual_cost}" onchange="updateInputItem(${idx}, 'annual_cost', parseFloat(this.value)||0)" /></td>
+            <td class="num"><input type="number" step="1" min="1" value="${divisorVal}" onchange="updateInputItem(${idx}, 'annual_pigs_divisor', Math.max(1, parseFloat(this.value)||1))" /></td>
             <td class="num" style="font-weight:700;">$${sub.toFixed(2)}</td>
             <td><button class="btn-danger-text" onclick="deleteInputRow(${idx})" title="Eliminar">✕</button></td>
           </tr>
@@ -1620,8 +1626,14 @@
       const item = farmInputs[idx];
       if (!item) return;
       item[field] = val;
+      if (field === 'annual_cost' && (parseFloat(val) || 0) > 0) {
+        item.cost_basis = 'annual_diluted';
+      }
       if (!demoMode && supabaseClient && item.id && !String(item.id).startsWith('inp-')) {
-        await supabaseClient.from('farm_inputs').update({ [field]: val }).eq('id', item.id);
+        await supabaseClient.from('farm_inputs').update({
+          [field]: val,
+          cost_basis: item.cost_basis
+        }).eq('id', item.id);
       }
       renderInputsTable();
       recalculate();
