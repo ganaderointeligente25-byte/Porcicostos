@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PorciCostos Pro — Ganadero Inteligente</title>
+  <link rel="icon" href="./logo.png" type="image/png" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -412,7 +413,7 @@
 <body>
 
   <!-- BANNER DE CONFIGURACIÓN INICIAL -->
-  <div id="configBanner" class="config-banner">
+  <div id="configBanner" class="config-banner hidden">
     <span><strong>Modo Configuración:</strong> Verifica tu <code>SUPABASE_URL</code> y <code>SUPABASE_ANON_KEY</code> en el código.</span>
     <button class="btn-secondary btn-sm" onclick="openConfigModal()">Configurar Claves Supabase</button>
   </div>
@@ -719,8 +720,9 @@
     // =========================================================================
     // 1. CREDENCIALES DE SUPABASE
     // =========================================================================
-    const DEFAULT_SUPABASE_URL = localStorage.getItem('sb_url') || 'https://opyrsfokdlhzggedrtaj.supabase.co';
-    const DEFAULT_SUPABASE_ANON_KEY = localStorage.getItem('sb_key') || 'sb_publishable_WqnuFuKKuDGHgtlhB8t8JQ_iKZIwFfz';
+    const DEFAULT_SUPABASE_URL = 'https://opyrsfokdlthzggedrtaj.supabase.co';
+    const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_WqnuFuKKuDGHgtlhB8t8JQ_iKZIwFfz';
+
     let supabaseClient = null;
     let currentUser = null;
     let userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
@@ -732,16 +734,26 @@
     let chartInstance = null;
 
     function initSupabase() {
-      if (DEFAULT_SUPABASE_URL.startsWith('http') && DEFAULT_SUPABASE_ANON_KEY.length > 15) {
-        supabaseClient = window.supabase.createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY);
-        document.getElementById('configBanner').classList.add('hidden');
-        checkSession();
+      const url = (localStorage.getItem('sb_url') || DEFAULT_SUPABASE_URL).trim();
+      const key = (localStorage.getItem('sb_key') || DEFAULT_SUPABASE_ANON_KEY).trim();
+      const banner = document.getElementById('configBanner');
+
+      if (url.startsWith('http') && key.length > 15 && window.supabase) {
+        try {
+          supabaseClient = window.supabase.createClient(url, key);
+          if (banner) banner.classList.add('hidden');
+          checkSession();
+          return;
+        } catch (err) {
+          console.error('Error creando cliente Supabase:', err);
+        }
       }
+      if (banner) banner.classList.remove('hidden');
     }
 
     function openConfigModal() {
-      document.getElementById('cfgUrl').value = DEFAULT_SUPABASE_URL.startsWith('http') ? DEFAULT_SUPABASE_URL : '';
-      document.getElementById('cfgKey').value = DEFAULT_SUPABASE_ANON_KEY.length > 15 ? DEFAULT_SUPABASE_ANON_KEY : '';
+      document.getElementById('cfgUrl').value = DEFAULT_SUPABASE_URL;
+      document.getElementById('cfgKey').value = DEFAULT_SUPABASE_ANON_KEY;
       document.getElementById('configModal').classList.remove('hidden');
     }
 
@@ -967,7 +979,7 @@
 
     function renderFarmSelector() {
       const sel = document.getElementById('farmSelect');
-      sel.innerHTML = farms.map(f => `<option value="${f.id}">${f.name} —${f.batch_name || 'Banda'}</option>`).join('');
+      sel.innerHTML = farms.map(f => `<option value="${f.id}">${f.name} — ${f.batch_name || 'Banda'}</option>`).join('');
       if (currentFarm) sel.value = currentFarm.id;
     }
 
@@ -1061,8 +1073,7 @@
       document.getElementById('buyExternalSelect').value = String(Boolean(currentFarm.buy_external_piglets));
       document.getElementById('externalPigletInput').value = currentFarm.external_piglet_cost ?? 50;
 
-      const keys = Object.keys(p);
-      keys.forEach(k => {
+      Object.keys(p).forEach(k => {
         const el = document.getElementById('p_' + k);
         if (el) el.value = p[k];
       });
@@ -1178,4 +1189,228 @@
             <td class="num"><input type="number" step="1" value="${item.package_units}" onchange="updateInputItem(${idx}, 'package_units', parseFloat(this.value)||1)" /></td>
             <td class="num"><input type="number" step="0.01" value="${item.units_used}" onchange="updateInputItem(${idx}, 'units_used', parseFloat(this.value)||0)" /></td>
             <td class="num"><input type="number" step="1" value="${item.annual_cost}" onchange="updateInputItem(${idx}, 'annual_cost', parseFloat(this.value)||0)" /></td>
-            <td class
+            <td class="num" style="font-weight:700;">$${sub.toFixed(2)}</td>
+            <td><button class="btn-danger-text" onclick="deleteInputRow(${idx})" title="Eliminar">✕</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function addInputRow() {
+      if (!currentFarm) return;
+      const newItem = {
+        id: 'inp-' + Date.now(),
+        farm_id: currentFarm.id,
+        sort_order: farmInputs.length,
+        stage: 'sitio1_desteto',
+        category: 'alimento',
+        name: 'Nuevo Insumo',
+        package_cost: 30,
+        package_units: 1,
+        units_used: 10,
+        cost_basis: 'per_batch_stage',
+        annual_cost: 0,
+        annual_pigs_divisor: 1
+      };
+      if (!demoMode && supabaseClient) {
+        const { id, ...payload } = newItem;
+        const { data } = await supabaseClient.from('farm_inputs').insert(payload).select().single();
+        if (data) farmInputs.push(data);
+      } else {
+        farmInputs.push(newItem);
+        persistDemo();
+      }
+      renderInputsTable();
+      recalculate();
+    }
+
+    async function updateInputItem(idx, field, val) {
+      const item = farmInputs[idx];
+      if (!item) return;
+      item[field] = val;
+      if (!demoMode && supabaseClient && item.id && !String(item.id).startsWith('inp-')) {
+        await supabaseClient.from('farm_inputs').update({ [field]: val }).eq('id', item.id);
+      }
+      renderInputsTable();
+      recalculate();
+      scheduleSave();
+    }
+
+    async function deleteInputRow(idx) {
+      const item = farmInputs[idx];
+      if (!item) return;
+      farmInputs.splice(idx, 1);
+      if (!demoMode && supabaseClient && item.id && !String(item.id).startsWith('inp-')) {
+        await supabaseClient.from('farm_inputs').delete().eq('id', item.id);
+      }
+      renderInputsTable();
+      recalculate();
+      scheduleSave();
+    }
+
+    // =========================================================================
+    // 5. MOTOR DE CÁLCULO, GRÁFICOS Y EXPORTACIÓN
+    // =========================================================================
+    function recalculate() {
+      if (!currentFarm) return;
+      const p = currentFarm.params;
+
+      const gest = Math.max(1, p.gestacion_dias || 115);
+      const lact = Math.max(0, p.lactancia_dias || 28);
+      const idc = Math.max(0, p.idc_dias || 7);
+      const cycleDays = gest + lact + idc;
+      const pha = 365 / cycleDays;
+      const dnp = Math.max(0, idc + (lact > 0 ? lact - 18 : 0));
+
+      const madres = Math.max(1, p.madres || 18);
+      const survLact = Math.max(0, Math.min(1, 1 - (p.mortalidad_lactancia || 0) / 100));
+      const weanedCalc = madres * (p.nacidos_vivos || 0) * survLact;
+      const weanedPigs = currentFarm.weaned_mode === 'direct'
+        ? Math.max(1, currentFarm.direct_weaned_per_batch || 1)
+        : Math.max(1, weanedCalc);
+
+      const destPorHembraAno = pha * (p.nacidos_vivos || 0) * survLact;
+
+      const vidaPartos = Math.max(1, p.vida_util_partos || 6);
+      const valorSalvamento = (p.peso_descarte_kg || 0) * (p.precio_descarte_kg || 0);
+      const deprecPorPartoCerda = Math.max(0, (p.valor_cerda || 0) - valorSalvamento) / vidaPartos;
+      const deprecSitio1 = deprecPorPartoCerda * madres;
+
+      const totals = {
+        sitio1: { alimento: 0, sanidad: 0, genetica: 0, mano_obra_servicios: 0 },
+        ceba: { alimento: 0, sanidad: 0, genetica: 0, mano_obra_servicios: 0 }
+      };
+
+      farmInputs.forEach(item => {
+        const sub = calcRowSubtotal(item);
+        const cat = totals.sitio1[item.category] !== undefined ? item.category : 'alimento';
+        if (item.stage === 'sitios2_3_ceba') {
+          totals.ceba[cat] += sub;
+        } else {
+          totals.sitio1[cat] += sub;
+        }
+      });
+
+      const otrosFactor = 1 + Math.max(0, p.otros_insumos_pct || 0) / 100;
+      const baseSitio1 = deprecSitio1 + Object.values(totals.sitio1).reduce((a, b) => a + b, 0);
+      const totalSitio1 = baseSitio1 * otrosFactor;
+      const costPerWeaned = totalSitio1 / weanedPigs;
+      const suggestedWeanedPrice = costPerWeaned * (1 + Math.max(0, p.margen_desteto_pct || 0) / 100);
+
+      const survCeba = Math.max(0, Math.min(1, 1 - (p.mortalidad_ceba_pct || 0) / 100));
+      const pigsSold = Math.max(1, weanedPigs * survCeba);
+      const pigletUnitCost = currentFarm.buy_external_piglets
+        ? (currentFarm.external_piglet_cost || 0)
+        : costPerWeaned;
+      const pigletBatchCost = pigletUnitCost * weanedPigs;
+
+      const baseCeba = Object.values(totals.ceba).reduce((a, b) => a + b, 0);
+      const totalCeba = baseCeba * otrosFactor;
+      const totalBatchCost = (currentFarm.buy_external_piglets ? pigletBatchCost : totalSitio1) + totalCeba;
+
+      const costPerFinishedPig = totalBatchCost / pigsSold;
+      const exitWeight = Math.max(1, p.peso_salida_kg || 105);
+      const costPerKgPie = costPerFinishedPig / exitWeight;
+      const suggestedKgPiePrice = costPerKgPie * (1 + Math.max(0, p.margen_pie_pct || 0) / 100);
+
+      document.getElementById('kpiDestetoCost').textContent = `$${costPerWeaned.toFixed(2)}`;
+      document.getElementById('kpiDestetoSub').textContent =
+        `Precio sug.: $${suggestedWeanedPrice.toFixed(2)} | Destetos: ${Math.round(weanedPigs)}`;
+
+      document.getElementById('kpiKgPieCost').textContent = `$${costPerKgPie.toFixed(2)} / kg`;
+      document.getElementById('kpiKgPieSub').textContent =
+        `Cerdo term.: $${costPerFinishedPig.toFixed(2)} | Sug.: $${suggestedKgPiePrice.toFixed(2)}/kg`;
+
+      document.getElementById('kpiBatchTotal').textContent = `$${totalBatchCost.toFixed(2)}`;
+      document.getElementById('kpiPigsSold').textContent = `Cerdos efectivos a venta: ${Math.round(pigsSold)}`;
+
+      document.getElementById('kpiPha').textContent = `${pha.toFixed(2)} P.H.A.`;
+      document.getElementById('kpiDnp').textContent =
+        `DNP: ${dnp.toFixed(1)} días | Dest/Hembra/Año: ${destPorHembraAno.toFixed(1)}`;
+
+      updateSummaryAndChart(totals, deprecSitio1);
+    }
+
+    function updateSummaryAndChart(totals, deprecSitio1) {
+      const labelsMap = [
+        ['alimento', 'Alimentos'],
+        ['sanidad', 'Sanidad'],
+        ['genetica', 'Genética / Reemplazo'],
+        ['mano_obra_servicios', 'Mano de Obra y Servicios']
+      ];
+
+      const tbody = document.getElementById('summaryTableBody');
+      const chartValues = [];
+      const chartLabels = [];
+
+      tbody.innerHTML = labelsMap.map(([key, label]) => {
+        const s1 = totals.sitio1[key] + (key === 'genetica' ? deprecSitio1 : 0);
+        const s23 = totals.ceba[key];
+        const rowTotal = s1 + s23;
+        chartLabels.push(label);
+        chartValues.push(Number(rowTotal.toFixed(2)));
+        return `
+          <tr>
+            <td>${label}</td>
+            <td class="num">$${s1.toFixed(2)}</td>
+            <td class="num">$${s23.toFixed(2)}</td>
+            <td class="num" style="font-weight:700;">$${rowTotal.toFixed(2)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const canvas = document.getElementById('costChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: chartLabels,
+          datasets: [{
+            data: chartValues,
+            backgroundColor: ['#14532d', '#d97706', '#22c55e', '#64748b']
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    }
+
+    function exportCSV() {
+      if (!currentFarm) return;
+      const lines = [
+        ['Granja', 'Banda', 'Etapa', 'Rubro', 'Concepto', 'Subtotal ($)'].join(',')
+      ];
+      farmInputs.forEach(item => {
+        lines.push([
+          `"${(currentFarm.name || '').replace(/"/g, '""')}"`,
+          `"${(currentFarm.batch_name || '').replace(/"/g, '""')}"`,
+          item.stage,
+          item.category,
+          `"${(item.name || '').replace(/"/g, '""')}"`,
+          calcRowSubtotal(item).toFixed(2)
+        ].join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `porcicostos_${(currentFarm.name || 'banda').toLowerCase().replace(/\s+/g, '_')}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    document.addEventListener('DOMContentLoaded', initSupabase);
+  </script>
+</body>
+</html>
