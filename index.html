@@ -972,10 +972,60 @@
         </div>
       </div>
 
-      <!-- TAB 5: DIAGNÓSTICO IA -->
+      <!-- TAB 5: DIAGNÓSTICO IA Y SIMULADOR DE SENSIBILIDAD -->
       <div id="tab-diagnostico" class="panel hidden">
         <h3>Diagnóstico Inteligente: Alimentación, Sanidad, Mortalidad Acumulada y Flujo de Caja</h3>
         <div id="diagnosisCards" class="diag-grid"></div>
+
+        <hr class="section-divider" />
+
+        <div id="simProLock" class="pro-lock-box hidden">
+          <strong>Simulador de Sensibilidad y Precio de Equilibrio (Plan Pro):</strong>
+          Simula subidas de alimento, repuntes de mortalidad en ceba y precios de venta para encontrar tu punto de equilibrio en $/kg antes de vender.
+          <br /><br />
+          <button class="btn-pro btn-sm" onclick="openUpgradeModal()">Activar Simulador Pro</button>
+        </div>
+
+        <div id="simBoxWrap">
+          <h4 style="color:var(--primary); font-size:0.95rem; margin-bottom:0.75rem;">
+            Simulador de Sensibilidad y Precio de Equilibrio (Escenario de Prueba)
+          </h4>
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="sim_feed_delta_pct">Variación Costo Alimento (%)</label>
+              <input type="number" step="1" id="sim_feed_delta_pct" value="0" oninput="renderSensitivitySim()" />
+              <small class="field-hint">Ej.: +15 si sube el alimento, -10 si reduces desperdicio.</small>
+            </div>
+            <div class="form-group">
+              <label for="sim_mort_s3_delta_pts">Variación Mortalidad Sitio 3 (puntos %)</label>
+              <input type="number" step="0.5" id="sim_mort_s3_delta_pts" value="0" oninput="renderSensitivitySim()" />
+              <small class="field-hint">Ej.: +2 para simular +2% de bajas en engorde.</small>
+            </div>
+            <div class="form-group">
+              <label for="sim_sale_price_kg">Precio de Venta Simulado ($/kg en pie)</label>
+              <input type="number" step="0.01" id="sim_sale_price_kg" value="2.40" oninput="renderSensitivitySim()" />
+              <small class="field-hint">Compara tu precio de cierre frente al punto de equilibrio.</small>
+            </div>
+          </div>
+
+          <div class="mort-grid" style="margin-top:0.75rem;">
+            <div class="mort-stat" style="border-color:#cbd5e1;">
+              <small>Precio de Equilibrio (Break-Even)</small>
+              <strong id="simBreakEven" style="color:var(--primary);">$0.00 / kg</strong>
+              <span id="simBreakEvenSub">Costo total por kg en pie en el escenario simulado.</span>
+            </div>
+            <div class="mort-stat" style="border-color:#cbd5e1;">
+              <small>Utilidad / Pérdida por Cerdo Vendido</small>
+              <strong id="simProfitPig" style="color:var(--text);">$0.00 / cerdo</strong>
+              <span id="simProfitPigSub">Frente a precio simulado en pie.</span>
+            </div>
+            <div class="mort-stat" style="border-color:#cbd5e1;">
+              <small>Resultado Total de la Banda Simulada</small>
+              <strong id="simProfitBatch" style="color:var(--text);">$0.00</strong>
+              <span id="simDeltaVsBase">Diferencia vs. escenario base: $0.00</span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1007,12 +1057,12 @@
     <div class="modal">
       <h3 style="margin-bottom:0.5rem; color:var(--accent);">Actualizar a PorciCostos Pro</h3>
       <p style="font-size:0.9rem; margin-bottom:0.75rem;">
-        Desbloquea granjas ilimitadas para tus asesorías, desglose Sitio 2 vs. Sitio 3, simulación de mortalidad acumulada y guardado en la nube.
+        Desbloquea granjas ilimitadas para tus asesorías, desglose Sitio 2 vs. Sitio 3, simulación de mortalidad acumulada, simulador de sensibilidad y guardado en la nube.
       </p>
       <ul style="font-size:0.86rem; margin-left:1.25rem; margin-bottom:1rem; color:#374151;">
         <li>Múltiples granjas y bandas por cliente</li>
         <li>Desglose Sitio 1, Sitio 2 (Precebo) y Sitio 3 (Ceba)</li>
-        <li>Cálculo real de bajas acumuladas, Conversión Alimenticia y Flujo de Caja</li>
+        <li>Simulador de sensibilidad, precio de equilibrio y flujo de caja</li>
       </ul>
       <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
         <button class="btn-secondary" onclick="closeModal('upgradeModal')">Cerrar</button>
@@ -1735,6 +1785,72 @@
       `).join('');
     }
 
+    function renderSensitivitySim() {
+      if (!currentFarm) return;
+      const base = getReportMetrics();
+      const isPro = userProfile.plan_tier === 'pro';
+      const lockEl = document.getElementById('simProLock');
+      const wrapEl = document.getElementById('simBoxWrap');
+
+      if (lockEl) lockEl.classList.toggle('hidden', isPro);
+      if (wrapEl) {
+        wrapEl.querySelectorAll('input').forEach(inp => { inp.disabled = !isPro; });
+      }
+
+      const feedDeltaPct = parseFloat(document.getElementById('sim_feed_delta_pct')?.value) || 0;
+      const mortDeltaPts = parseFloat(document.getElementById('sim_mort_s3_delta_pts')?.value) || 0;
+      const simPriceInput = document.getElementById('sim_sale_price_kg');
+      if (simPriceInput && document.activeElement !== simPriceInput && (parseFloat(simPriceInput.value) || 0) === 0 && base.refPrice > 0) {
+        simPriceInput.value = base.refPrice.toFixed(2);
+      }
+      const simPrice = parseFloat(simPriceInput?.value) || 0;
+
+      const p = currentFarm.params;
+      const otrosFactor = 1 + Math.max(0, p.otros_insumos_pct || 0) / 100;
+      const feedMult = Math.max(0, 1 + feedDeltaPct / 100);
+
+      const feedS1 = (base.totals.sitio1.alimento || 0) * feedMult;
+      const otherS1 = ((base.totals.sitio1.sanidad || 0) + (base.totals.sitio1.genetica || 0) + (base.totals.sitio1.mano_obra_servicios || 0) + base.deprecSitio1);
+      const s1TotalSim = (feedS1 + otherS1) * otrosFactor;
+      const weanCostSim = base.isExternalPiglet ? base.pigletUnitCost : (s1TotalSim / base.weanedPigs);
+      const pigletBatchSim = weanCostSim * base.weanedPigs;
+
+      const s2FeedSim = (base.totals.sitio2.alimento || 0) * feedMult;
+      const s2OtherSim = ((base.totals.sitio2.sanidad || 0) + (base.totals.sitio2.genetica || 0) + (base.totals.sitio2.mano_obra_servicios || 0));
+      const s2TotalSim = (s2FeedSim + s2OtherSim) * otrosFactor;
+
+      const simMortS3 = Math.max(0, Math.min(95, (p.mortalidad_ceba_pct || 0) + mortDeltaPts));
+      const pigsSoldSim = Math.max(1, base.pigsAfterS2 * (1 - simMortS3 / 100));
+
+      const s3FeedSim = (base.totals.sitio3.alimento || 0) * feedMult;
+      const s3OtherSim = ((base.totals.sitio3.sanidad || 0) + (base.totals.sitio3.genetica || 0) + (base.totals.sitio3.mano_obra_servicios || 0));
+      const s3TotalSim = (s3FeedSim + s3OtherSim) * otrosFactor;
+
+      const totalBatchSim = pigletBatchSim + s2TotalSim + s3TotalSim;
+      const breakEvenKg = (totalBatchSim / pigsSoldSim) / base.exitWeight;
+      const profitPigSim = simPrice > 0 ? ((simPrice - breakEvenKg) * base.exitWeight) : 0;
+      const profitBatchSim = profitPigSim * pigsSoldSim;
+      const deltaVsBase = profitBatchSim - base.profitBatchMarket;
+
+      const beEl = document.getElementById('simBreakEven');
+      const ppEl = document.getElementById('simProfitPig');
+      const pbEl = document.getElementById('simProfitBatch');
+      const deltaEl = document.getElementById('simDeltaVsBase');
+
+      if (beEl) beEl.textContent = `$${breakEvenKg.toFixed(2)} / kg`;
+      if (ppEl) {
+        ppEl.textContent = `${profitPigSim >= 0 ? '+' : ''}$${profitPigSim.toFixed(2)} / cerdo`;
+        ppEl.style.color = profitPigSim >= 0 ? 'var(--success)' : 'var(--danger)';
+      }
+      if (pbEl) {
+        pbEl.textContent = `${profitBatchSim >= 0 ? '+' : ''}$${profitBatchSim.toFixed(2)}`;
+        pbEl.style.color = profitBatchSim >= 0 ? 'var(--success)' : 'var(--danger)';
+      }
+      if (deltaEl) {
+        deltaEl.textContent = `Diferencia vs. escenario base: ${deltaVsBase >= 0 ? '+' : ''}$${deltaVsBase.toFixed(2)} (${Math.round(pigsSoldSim)} cerdos)`;
+      }
+    }
+
     function getReportMetrics() {
       const p = currentFarm.params;
 
@@ -1974,6 +2090,7 @@
 
       updateSummaryAndChart(m.totals, m.deprecSitio1, m);
       renderDiagnosisCards(m.insights);
+      renderSensitivitySim();
     }
 
     function updateSummaryAndChart(totals, deprecSitio1, m) {
