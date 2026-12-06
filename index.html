@@ -342,6 +342,29 @@
       margin-bottom: 0.65rem;
     }
 
+    .weigh-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin-top: 1.25rem;
+    }
+
+    .weigh-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .weigh-header h4 {
+      color: var(--primary);
+      font-size: 0.95rem;
+    }
+
     .mort-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -585,7 +608,7 @@
         background: #fff !important;
         color: #000 !important;
       }
-      .panel, .kpi-card, .farm-bar, .diag-card, .decision-item, .mort-compare-box {
+      .panel, .kpi-card, .farm-bar, .diag-card, .decision-item, .mort-compare-box, .weigh-box {
         display: block !important;
         box-shadow: none !important;
         border: 1px solid #cbd5e1 !important;
@@ -812,11 +835,11 @@
         </div>
       </div>
 
-      <!-- TAB 2: SITIO 2 VS SITIO 3 Y MORTALIDAD ACUMULADA -->
+      <!-- TAB 2: SITIO 2 VS SITIO 3, MORTALIDAD Y CORTES DE PESO -->
       <div id="tab-ceba" class="panel hidden">
         <h3>Desglose Sitio 2 (Precebo) vs. Sitio 3 (Ceba) y Mortalidad Acumulada</h3>
         <div id="cebaProLock" class="pro-lock-box hidden">
-          <strong>Función del Plan Pro:</strong> En el Plan Gratis puedes visualizar el cálculo base. Activa el <strong>Plan Pro</strong> para editar parámetros de Sitio 2, Sitio 3 y simulación de mortalidad.
+          <strong>Función del Plan Pro:</strong> En el Plan Gratis puedes visualizar el cálculo base. Activa el <strong>Plan Pro</strong> para editar parámetros de Sitio 2, Sitio 3, simulación de mortalidad y cortes periódicos de peso.
           <br /><br />
           <button class="btn-pro btn-sm" onclick="openUpgradeModal()">Desbloquear Edición Completa</button>
         </div>
@@ -875,7 +898,7 @@
             <div class="form-group">
               <label for="p_alimento_ceba_kg">Alimento Total Consumido S2 + S3 (kg)</label>
               <input type="number" step="1" id="p_alimento_ceba_kg" oninput="onParamInput()" />
-              <small class="field-hint">Si pones 0, estima sacos × 40 kg de la tabla.</small>
+              <small class="field-hint">Si pones 0, estima sacos × 40 kg de la tabla o usa los cortes de peso.</small>
             </div>
             <div class="form-group">
               <label for="p_margen_pie_pct">Margen Deseado en Venta en Pie (%)</label>
@@ -886,6 +909,45 @@
               <input type="number" step="0.01" id="p_precio_mercado_kg_pie" oninput="onParamInput()" />
               <small class="field-hint">Referencia ingresada por el usuario/asesor para evaluar ganancia o pérdida.</small>
             </div>
+          </div>
+        </div>
+
+        <!-- CONTROL PERIÓDICO DE PESO Y ALIMENTO POR CORTE (SEMANAL / QUINCENAL) -->
+        <div class="weigh-box">
+          <div class="weigh-header">
+            <div>
+              <h4>Control de Pesajes y Alimento por Corte (Semanal / Quincenal)</h4>
+              <span class="field-hint" id="weighSummaryHint">Sin cortes registrados aún. Agrega pesajes semanales o quincenales para calcular la conversión real del lote.</span>
+            </div>
+            <button id="addWeighBtn" class="btn-primary btn-sm" onclick="addWeighingRow()">+ Agregar Corte</button>
+          </div>
+
+          <div id="weighProLock" class="pro-lock-box hidden" style="margin:0.5rem 0 0.75rem;">
+            <strong>Seguimiento de Pesos y Alimento por Corte (Plan Pro):</strong>
+            Registra el peso del lote y el alimento suministrado cada 7 o 15 días para obtener una conversión alimenticia real por granja.
+            <br /><br />
+            <button class="btn-pro btn-sm" onclick="openUpgradeModal()">Activar Seguimiento por Corte (Pro)</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Corte / Período</th>
+                  <th>Fecha</th>
+                  <th class="num">Peso Prom. (kg)</th>
+                  <th class="num">Cerdos</th>
+                  <th class="num">Peso Lote (kg)</th>
+                  <th class="num">Alimento Corte (kg)</th>
+                  <th class="num">Bajas</th>
+                  <th class="num">Ganancia (kg)</th>
+                  <th class="num">CA Corte</th>
+                  <th class="num">CA Acum.</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="weighingsTableBody"></tbody>
+            </table>
           </div>
         </div>
 
@@ -1057,12 +1119,12 @@
     <div class="modal">
       <h3 style="margin-bottom:0.5rem; color:var(--accent);">Actualizar a PorciCostos Pro</h3>
       <p style="font-size:0.9rem; margin-bottom:0.75rem;">
-        Desbloquea granjas ilimitadas para tus asesorías, desglose Sitio 2 vs. Sitio 3, simulación de mortalidad acumulada, simulador de sensibilidad y guardado en la nube.
+        Desbloquea granjas ilimitadas para tus asesorías, desglose Sitio 2 vs. Sitio 3, simulación de mortalidad acumulada, cortes semanales/quincenales de peso, simulador de sensibilidad y guardado en la nube.
       </p>
       <ul style="font-size:0.86rem; margin-left:1.25rem; margin-bottom:1rem; color:#374151;">
         <li>Múltiples granjas y bandas por cliente</li>
         <li>Desglose Sitio 1, Sitio 2 (Precebo) y Sitio 3 (Ceba)</li>
-        <li>Simulador de sensibilidad, precio de equilibrio y flujo de caja</li>
+        <li>Cortes de peso y alimento cada 7 o 15 días, sensibilidad y flujo de caja</li>
       </ul>
       <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
         <button class="btn-secondary" onclick="closeModal('upgradeModal')">Cerrar</button>
@@ -1086,6 +1148,7 @@
     let farms = [];
     let currentFarm = null;
     let farmInputs = [];
+    let farmWeighings = [];
     let demoMode = false;
     let saveTimer = null;
     let chartInstance = null;
@@ -1225,6 +1288,7 @@
         const parsed = JSON.parse(savedDemo);
         farms = parsed.farms || [];
         farmInputs = parsed.farmInputs || [];
+        farmWeighings = parsed.farmWeighings || [];
       }
       if (!farms.length) {
         farms = [{
@@ -1238,6 +1302,7 @@
           params: getDefaultParams()
         }];
         farmInputs = getDefaultSeedInputs('demo-farm-1');
+        farmWeighings = getDefaultSeedWeighings('demo-farm-1');
       }
       showApp();
       selectFarm(farms[0].id);
@@ -1281,6 +1346,22 @@
         annual_cost: r[8],
         annual_pigs_divisor: r[9]
       }));
+    }
+
+    function getDefaultSeedWeighings(farmId) {
+      return [
+        {
+          id: 'wgh-0-' + Math.random().toString(36).slice(2, 6),
+          farm_id: farmId,
+          sort_order: 0,
+          period_label: 'Entrada / Destete',
+          weigh_date: '',
+          avg_weight_kg: 7.5,
+          head_count: 248,
+          feed_kg: 0,
+          deaths_period: 0
+        }
+      ];
     }
 
     // =========================================================================
@@ -1341,6 +1422,11 @@
         el.disabled = !isPro;
       });
 
+      const weighLock = document.getElementById('weighProLock');
+      const addWeighBtn = document.getElementById('addWeighBtn');
+      if (weighLock) weighLock.classList.toggle('hidden', isPro);
+      if (addWeighBtn) addWeighBtn.disabled = !isPro;
+
       renderFarmSelector();
     }
 
@@ -1365,15 +1451,27 @@
           .eq('farm_id', farmId)
           .order('sort_order', { ascending: true });
         farmInputs = inputs || [];
+
+        const { data: weighings } = await supabaseClient
+          .from('farm_weighings')
+          .select('*')
+          .eq('farm_id', farmId)
+          .order('sort_order', { ascending: true });
+        farmWeighings = weighings || [];
       } else {
         const allSaved = JSON.parse(localStorage.getItem('porci_demo_data') || '{}');
         const savedForFarm = (allSaved.farmInputs || []).filter(i => i.farm_id === farmId);
         const memForFarm = farmInputs.filter(i => i.farm_id === farmId);
         farmInputs = memForFarm.length ? memForFarm : savedForFarm;
+
+        const savedWeigh = (allSaved.farmWeighings || []).filter(w => w.farm_id === farmId);
+        const memWeigh = farmWeighings.filter(w => w.farm_id === farmId);
+        farmWeighings = memWeigh.length ? memWeigh : savedWeigh;
       }
 
       populateForm();
       renderInputsTable();
+      renderWeighingsTable();
       recalculate();
     }
 
@@ -1395,8 +1493,10 @@
           batch_name: 'Banda 01'
         };
         const clonedInputs = getDefaultSeedInputs(newId);
+        const clonedWeigh = getDefaultSeedWeighings(newId);
         farms.push(nf);
         farmInputs = farmInputs.concat(clonedInputs);
+        farmWeighings = farmWeighings.concat(clonedWeigh);
         persistDemo();
         renderFarmSelector();
         selectFarm(nf.id);
@@ -1434,7 +1534,7 @@
       document.getElementById(tabId).classList.remove('hidden');
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
-      if (tabId === 'tab-resumen' || tabId === 'tab-diagnostico') recalculate();
+      if (tabId === 'tab-resumen' || tabId === 'tab-diagnostico' || tabId === 'tab-ceba') recalculate();
     }
 
     function populateForm() {
@@ -1490,6 +1590,7 @@
       });
 
       toggleExternalPigletField();
+      renderWeighingsTable();
       recalculate();
       scheduleSave();
     }
@@ -1518,9 +1619,12 @@
       const allSaved = JSON.parse(localStorage.getItem('porci_demo_data') || '{}');
       const otherFarmInputs = (allSaved.farmInputs || []).filter(i => i.farm_id !== currentFarm.id);
       const currentFarmInputs = farmInputs.filter(i => i.farm_id === currentFarm.id);
+      const otherFarmWeigh = (allSaved.farmWeighings || []).filter(w => w.farm_id !== currentFarm.id);
+      const currentFarmWeigh = farmWeighings.filter(w => w.farm_id === currentFarm.id);
       localStorage.setItem('porci_demo_data', JSON.stringify({
         farms,
-        farmInputs: otherFarmInputs.concat(currentFarmInputs)
+        farmInputs: otherFarmInputs.concat(currentFarmInputs),
+        farmWeighings: otherFarmWeigh.concat(currentFarmWeigh)
       }));
     }
 
@@ -1703,6 +1807,172 @@
     }
 
     // =========================================================================
+    // 4B. CORTES PERIÓDICOS DE PESO Y ALIMENTO (SEMANAL / QUINCENAL)
+    // =========================================================================
+    function computeWeighingStats() {
+      const rows = farmWeighings.filter(w => w.farm_id === currentFarm?.id);
+      if (!rows.length) {
+        return {
+          hasValidConversion: false,
+          count: 0,
+          totalFeedKg: 0,
+          totalGainKg: 0,
+          cumulativeCa: 0,
+          latestAvgWeight: 0,
+          enriched: []
+        };
+      }
+
+      const defaultHeads = Math.max(1, parseFloat(currentFarm?.direct_weaned_per_batch) || 1);
+      let prevBatchKg = null;
+      let cumGainKg = 0;
+      let cumFeedKg = 0;
+      let validSteps = 0;
+      let latestAvgWeight = 0;
+
+      const enriched = rows.map((w, idx) => {
+        const avgWeight = Math.max(0, parseFloat(w.avg_weight_kg) || 0);
+        const heads = Math.max(1, parseFloat(w.head_count) || defaultHeads);
+        const batchKg = avgWeight * heads;
+        const feedKg = Math.max(0, parseFloat(w.feed_kg) || 0);
+        const deaths = Math.max(0, parseFloat(w.deaths_period) || 0);
+        latestAvgWeight = avgWeight;
+
+        let periodGainKg = 0;
+        let periodCa = null;
+        let cumCa = null;
+
+        if (idx > 0 && prevBatchKg !== null) {
+          periodGainKg = batchKg - prevBatchKg;
+          cumGainKg += periodGainKg;
+          cumFeedKg += feedKg;
+          if (periodGainKg > 0 && feedKg > 0) {
+            periodCa = feedKg / periodGainKg;
+            validSteps += 1;
+          }
+          if (cumGainKg > 0 && cumFeedKg > 0) {
+            cumCa = cumFeedKg / cumGainKg;
+          }
+        } else {
+          cumFeedKg += feedKg;
+        }
+
+        prevBatchKg = batchKg;
+        return {
+          ...w,
+          heads,
+          batchKg,
+          feedKg,
+          deaths,
+          periodGainKg,
+          periodCa,
+          cumCa
+        };
+      });
+
+      const hasValidConversion = validSteps > 0 && cumGainKg > 0 && cumFeedKg > 0;
+      return {
+        hasValidConversion,
+        count: rows.length,
+        totalFeedKg: cumFeedKg,
+        totalGainKg: cumGainKg,
+        cumulativeCa: hasValidConversion ? (cumFeedKg / cumGainKg) : 0,
+        latestAvgWeight,
+        enriched
+      };
+    }
+
+    function renderWeighingsTable() {
+      if (!currentFarm) return;
+      const isPro = userProfile.plan_tier === 'pro';
+      const tbody = document.getElementById('weighingsTableBody');
+      const stats = computeWeighingStats();
+      const hintEl = document.getElementById('weighSummaryHint');
+
+      if (hintEl) {
+        if (stats.hasValidConversion) {
+          hintEl.textContent = `Conversión real en cortes: ${stats.cumulativeCa.toFixed(2)} : 1 (${stats.totalFeedKg.toFixed(0)} kg alimento para ${stats.totalGainKg.toFixed(0)} kg ganados en ${stats.count} corte(s)).`;
+        } else {
+          hintEl.textContent = 'Agrega cortes semanales o quincenales con peso y alimento suministrado para calcular la conversión real del lote.';
+        }
+      }
+
+      if (!tbody) return;
+      if (!stats.enriched.length) {
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--muted);">No hay cortes registrados en esta banda.</td></tr>`;
+        return;
+      }
+
+      const disAttr = isPro ? '' : 'disabled';
+      tbody.innerHTML = stats.enriched.map((row, idx) => {
+        const gainText = idx === 0 ? '—' : `${row.periodGainKg >= 0 ? '+' : ''}${row.periodGainKg.toFixed(1)}`;
+        const periodCaText = row.periodCa !== null ? `${row.periodCa.toFixed(2)} : 1` : '—';
+        const cumCaText = row.cumCa !== null ? `${row.cumCa.toFixed(2)} : 1` : '—';
+        return `
+          <tr>
+            <td><input type="text" value="${escapeHtml(row.period_label || '')}" ${disAttr} onchange="updateWeighingRow(${idx}, 'period_label', this.value)" /></td>
+            <td><input type="date" value="${escapeHtml(row.weigh_date || '')}" ${disAttr} onchange="updateWeighingRow(${idx}, 'weigh_date', this.value)" /></td>
+            <td class="num"><input type="number" step="0.1" value="${row.avg_weight_kg ?? 0}" ${disAttr} onchange="updateWeighingRow(${idx}, 'avg_weight_kg', parseFloat(this.value)||0)" /></td>
+            <td class="num"><input type="number" step="1" min="1" value="${row.heads}" ${disAttr} onchange="updateWeighingRow(${idx}, 'head_count', Math.max(1, parseFloat(this.value)||1))" /></td>
+            <td class="num">${row.batchKg.toFixed(1)}</td>
+            <td class="num"><input type="number" step="0.5" value="${row.feedKg}" ${disAttr} onchange="updateWeighingRow(${idx}, 'feed_kg', Math.max(0, parseFloat(this.value)||0))" /></td>
+            <td class="num"><input type="number" step="1" min="0" value="${row.deaths}" ${disAttr} onchange="updateWeighingRow(${idx}, 'deaths_period', Math.max(0, parseFloat(this.value)||0))" /></td>
+            <td class="num" style="font-weight:600;">${gainText}</td>
+            <td class="num">${periodCaText}</td>
+            <td class="num" style="font-weight:700; color:var(--primary);">${cumCaText}</td>
+            <td>${isPro ? `<button class="btn-danger-text" onclick="deleteWeighingRow(${idx})" title="Eliminar">✕</button>` : ''}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function addWeighingRow() {
+      if (userProfile.plan_tier !== 'pro') {
+        openUpgradeModal();
+        return;
+      }
+      if (!currentFarm) return;
+      const nextNum = farmWeighings.length + 1;
+      const prevRow = farmWeighings[farmWeighings.length - 1];
+      const baseWeight = prevRow ? (parseFloat(prevRow.avg_weight_kg) || 7.5) + 4.5 : (parseFloat(currentFarm.params?.peso_destete_kg) || 7.5);
+      const baseHeads = prevRow ? (parseFloat(prevRow.head_count) || 200) : (parseFloat(currentFarm.direct_weaned_per_batch) || 200);
+
+      farmWeighings.push({
+        id: 'wgh-' + Date.now(),
+        farm_id: currentFarm.id,
+        sort_order: farmWeighings.length,
+        period_label: nextNum === 1 ? 'Entrada / Destete' : `Corte ${nextNum - 1} (Sem. ${nextNum - 1})`,
+        weigh_date: '',
+        avg_weight_kg: Number(baseWeight.toFixed(1)),
+        head_count: Math.max(1, baseHeads),
+        feed_kg: nextNum === 1 ? 0 : 250,
+        deaths_period: 0
+      });
+      renderWeighingsTable();
+      recalculate();
+      scheduleSave();
+    }
+
+    function updateWeighingRow(idx, field, val) {
+      if (userProfile.plan_tier !== 'pro') return;
+      const item = farmWeighings[idx];
+      if (!item) return;
+      item[field] = val;
+      renderWeighingsTable();
+      recalculate();
+      scheduleSave();
+    }
+
+    function deleteWeighingRow(idx) {
+      if (userProfile.plan_tier !== 'pro') return;
+      if (!farmWeighings[idx]) return;
+      farmWeighings.splice(idx, 1);
+      renderWeighingsTable();
+      recalculate();
+      scheduleSave();
+    }
+
+    // =========================================================================
     // 5. MOTOR DE CÁLCULO: SITIO 1, SITIO 2, SITIO 3, MORTALIDAD Y FLUJO DE CAJA
     // =========================================================================
     function generateSmartDiagnosis(m, p) {
@@ -1751,19 +2021,20 @@
       }
 
       if (m.feedConversion > 0) {
+        const sourceTag = m.hasWeighingConversion ? `cortes (${m.weighingCount})` : 'estimada';
         if (m.feedConversion > 3.1) {
           insights.push({
-            area: 'Alimentación / Conversión (S2–S3)',
+            area: `Alimentación / Conversión ${sourceTag} (S2–S3)`,
             status: 'Mejora',
             tone: 'warn',
-            msg: `La conversión alimenticia estimada es ${m.feedConversion.toFixed(2)} : 1 (alimento: $${m.feedCostPerKgGain.toFixed(2)}/kg ganado). Ajusta regulación de comederos para evitar desperdicio.`
+            msg: `La conversión alimenticia (${sourceTag}) es ${m.feedConversion.toFixed(2)} : 1 (alimento: $${m.feedCostPerKgGain.toFixed(2)}/kg ganado). Ajusta regulación de comederos para evitar desperdicio.`
           });
         } else {
           insights.push({
-            area: 'Alimentación / Conversión (S2–S3)',
+            area: `Alimentación / Conversión ${sourceTag} (S2–S3)`,
             status: 'Eficiente',
             tone: 'ok',
-            msg: `Conversión alimenticia de ${m.feedConversion.toFixed(2)} : 1 y costo de alimento de $${m.feedCostPerKgGain.toFixed(2)} por kg ganado en S2–S3.`
+            msg: `Conversión alimenticia (${sourceTag}) de ${m.feedConversion.toFixed(2)} : 1 y costo de alimento de $${m.feedCostPerKgGain.toFixed(2)} por kg ganado en S2–S3.`
           });
         }
       }
@@ -1947,13 +2218,18 @@
       const costPerKgPie = costPerFinishedPig / exitWeight;
       const suggestedKgPiePrice = costPerKgPie * (1 + Math.max(0, p.margen_pie_pct || 0) / 100);
 
+      const weighStats = computeWeighingStats();
       const totalKgGained = Math.max(1, (exitWeight - weanWeight) * pigsSold);
       const feedKgUsed = (p.alimento_ceba_kg && p.alimento_ceba_kg > 0)
         ? p.alimento_ceba_kg
         : (postWeanSacksEstimated * 40);
-      const feedConversion = feedKgUsed / totalKgGained;
+      const hasWeighingConversion = weighStats.hasValidConversion;
+      const feedConversion = hasWeighingConversion
+        ? weighStats.cumulativeCa
+        : (feedKgUsed / totalKgGained);
       const feedCostS2S3 = ((totals.sitio2.alimento || 0) + (totals.sitio3.alimento || 0)) * otrosFactor;
-      const feedCostPerKgGain = feedCostS2S3 / totalKgGained;
+      const gainBasisKg = hasWeighingConversion ? Math.max(1, weighStats.totalGainKg) : totalKgGained;
+      const feedCostPerKgGain = feedCostS2S3 / gainBasisKg;
 
       const totalWeeksS3 = Math.max(1, p.duracion_ceba_sem || 15);
       const evalWeek = Math.max(1, Math.min(totalWeeksS3, p.semana_baja_eval || 12));
@@ -1993,6 +2269,7 @@
         pigsAfterS2, deadS2, totalSitio2Stage, costPerPigEndS2,
         pigsSold, deadS3, deadTotalPostWean, totalSitio3Stage, totalBatchCost,
         costPerFinishedPig, exitWeight, weanWeight, feedConversion, feedCostPerKgGain,
+        hasWeighingConversion, weighingCount: weighStats.count,
         costPerKgPie, suggestedKgPiePrice,
         totalWeeksS3, evalWeek, lossAtS2Avg, lossAtEvalWeek, burnedMortalityCapital,
         refPrice, marketDiffPerKg, marketMarginPct, profitPerPigMarket, profitBatchMarket,
@@ -2017,8 +2294,9 @@
         `Cerdo (${m.exitWeight} kg): $${m.costPerFinishedPig.toFixed(2)} | Sug.: $${m.suggestedKgPiePrice.toFixed(2)}/kg`;
 
       document.getElementById('kpiCaValue').textContent = `${m.feedConversion.toFixed(2)} : 1`;
-      document.getElementById('kpiCaSub').textContent =
-        `Alimento/kg ganado: $${m.feedCostPerKgGain.toFixed(2)}/kg`;
+      document.getElementById('kpiCaSub').textContent = m.hasWeighingConversion
+        ? `Cortes (${m.weighingCount}) · Alim/kg: $${m.feedCostPerKgGain.toFixed(2)}/kg`
+        : `Alimento/kg ganado: $${m.feedCostPerKgGain.toFixed(2)}/kg`;
 
       const marketCard = document.getElementById('kpiMarketCard');
       const marketLabel = document.getElementById('kpiMarketLabel');
