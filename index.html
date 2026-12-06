@@ -286,6 +286,24 @@
     .diag-pill { font-size: 0.68rem; font-weight: 700; padding: 0.12rem 0.45rem; border-radius: 999px; background: #e2e8f0; }
     .diag-msg { font-size: 0.84rem; color: #334155; }
 
+    .caldera-alert {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin-top: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .caldera-alert strong { color: #92400e; font-size: 0.9rem; display: block; }
+    .caldera-alert p { font-size: 0.82rem; color: #475569; margin-top: 0.15rem; }
+    .caldera-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     th, td { padding: 0.5rem 0.45rem; border-bottom: 1px solid var(--border); text-align: left; }
@@ -318,15 +336,30 @@
 
     .modal {
       background: #fff;
-      max-width: 450px;
+      max-width: 530px;
       width: 100%;
       border-radius: var(--radius);
       padding: 1.4rem;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .pay-tabs { display: flex; gap: 0.35rem; margin-bottom: 0.85rem; flex-wrap: wrap; }
+    .pay-tab { flex: 1 1 auto; min-width: 85px; background: #f1f5f9; color: var(--text); padding: 0.45rem 0.6rem; font-size: 0.8rem; }
+    .pay-tab.active { background: var(--primary); color: #fff; }
+
+    .pay-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      font-size: 0.83rem;
+      margin-bottom: 0.9rem;
     }
 
     @media print {
-      header, .tabs, .farm-bar button, .btn-danger-text, #configBanner, .modal-backdrop { display: none !important; }
+      header, .tabs, .farm-bar button, .btn-danger-text, #configBanner, .modal-backdrop, .caldera-alert { display: none !important; }
       body { background: #fff !important; color: #000 !important; }
       .panel, .kpi-card, .farm-bar, .diag-card, .strip-item, .sub-box {
         display: block !important;
@@ -717,6 +750,22 @@
         <h3>Diagnóstico Técnico</h3>
         <div id="diagnosisCards" class="diag-grid"></div>
 
+        <!-- ALERTA DE ASESORÍA CON CALDERA -->
+        <div class="caldera-alert">
+          <div>
+            <strong>¿Dudas con tus costos, conversión o rentabilidad?</strong>
+            <p>Para aclarar esta duda, <strong>llama a Caldera</strong> o consulta la <strong>asesoría personalizada con Caldera</strong>.</p>
+          </div>
+          <div class="caldera-actions">
+            <a id="calderaCallLink" href="tel:+584140000000" style="text-decoration:none;">
+              <button type="button" class="btn-secondary btn-sm">Llamar a Caldera</button>
+            </a>
+            <a id="calderaWaLink" href="https://wa.me/584140000000" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+              <button type="button" class="btn-pro btn-sm">Asesoría con Caldera</button>
+            </a>
+          </div>
+        </div>
+
         <hr class="divider" />
 
         <div id="simProLock" class="pro-lock hidden">
@@ -782,18 +831,70 @@
     </div>
   </div>
 
-  <!-- MODAL PRO -->
+  <!-- MODAL PRO CON BINANCE (USDT), ZINLI, PAYPAL, BANESCO / BDV Y ALERTA DE CALDERA -->
   <div id="upgradeModal" class="modal-backdrop hidden">
     <div class="modal">
-      <h3 style="margin-bottom:0.5rem; color:var(--accent);">PorciCostos Pro</h3>
-      <p style="font-size:0.88rem; margin-bottom:0.85rem;">
+      <h3 style="margin-bottom:0.35rem; color:var(--accent);">Activar PorciCostos Pro ($12/mes)</h3>
+      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:0.8rem;">
         Granjas ilimitadas, desglose Sitio 2 vs. Sitio 3, cortes semanales/quincenales de peso, simulador y nube.
       </p>
-      <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+
+      <div class="pay-tabs">
+        <button type="button" id="payTabBinance" class="pay-tab active" onclick="switchPayMethod('binance')">Binance (USDT)</button>
+        <button type="button" id="payTabZinli" class="pay-tab" onclick="switchPayMethod('zinli')">Zinli</button>
+        <button type="button" id="payTabPaypal" class="pay-tab" onclick="switchPayMethod('paypal')">PayPal</button>
+        <button type="button" id="payTabVen" class="pay-tab" onclick="switchPayMethod('venezuela')">Banesco / BDV</button>
+      </div>
+
+      <div id="payBoxBinance" class="pay-box">
+        <strong>Pago en USDT vía Binance Pay / Transferencia Interna:</strong>
+        <p id="binancePaymentText" style="margin-top:0.3rem; color:#334155; white-space:pre-line;"></p>
+        <div id="binanceLinkWrap" style="margin-top:0.65rem;">
+          <a id="binancePayLink" href="https://app.binance.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+            <button type="button" class="btn-pro" style="width:100%;">Abrir Enlace de Pago Binance (12 USDT)</button>
+          </a>
+        </div>
+      </div>
+
+      <div id="payBoxZinli" class="pay-box hidden">
+        <strong>Pago vía Zinli ($12 USD):</strong>
+        <p id="zinliPaymentText" style="margin-top:0.3rem; color:#334155; white-space:pre-line;"></p>
+      </div>
+
+      <div id="payBoxPaypal" class="pay-box hidden">
+        <strong>Pago vía PayPal ($12 USD):</strong>
+        <p style="margin-top:0.25rem; color:#334155;">
+          Completa el pago en PayPal y envía tu comprobante junto con tu correo de registro para activar tu plan Pro.
+        </p>
+        <div style="margin-top:0.65rem;">
+          <a id="paypalCheckoutLink" href="https://www.paypal.com/paypalme/TU_USUARIO_PAYPAL" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+            <button type="button" class="btn-pro" style="width:100%;">Pagar con PayPal ($12/mes)</button>
+          </a>
+        </div>
+      </div>
+
+      <div id="payBoxVen" class="pay-box hidden">
+        <strong>Banesco y Banco de Venezuela (Transferencia / Pago Móvil):</strong>
+        <p id="venPaymentText" style="margin-top:0.3rem; color:#334155; white-space:pre-line;"></p>
+      </div>
+
+      <div class="caldera-alert" style="margin-top:0; margin-bottom:0.9rem;">
+        <div>
+          <strong>¿Dudas antes de pagar o con tu granja?</strong>
+          <p>Para aclarar esta duda, <strong>llama a Caldera</strong> o consulta la <strong>asesoría personalizada con Caldera</strong>.</p>
+        </div>
+        <div class="caldera-actions">
+          <a id="modalCallLink" href="tel:+584140000000" style="text-decoration:none;">
+            <button type="button" class="btn-secondary btn-sm">Llamar a Caldera</button>
+          </a>
+          <a id="modalWaReceiptLink" href="https://wa.me/584140000000" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+            <button type="button" class="btn-primary btn-sm" style="width:auto;">Enviar Comprobante / Asesoría</button>
+          </a>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end;">
         <button class="btn-secondary" onclick="closeModal('upgradeModal')">Cerrar</button>
-        <a href="https://buy.stripe.com/TU_ENLACE_DE_PAGO" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
-          <button class="btn-pro" type="button">Suscribirme ($12/mes)</button>
-        </a>
       </div>
     </div>
   </div>
@@ -801,6 +902,25 @@
   <script>
     const DEFAULT_SUPABASE_URL = 'https://opyrsfokdlthzggedrtaj.supabase.co';
     const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_WqnuFuKKuDGHgtlhB8t8JQ_iKZIwFfz';
+
+    // Configura tus enlaces, cuentas y contactos reales aquí:
+    const BINANCE_PAY_URL = 'https://app.binance.com/'; // Reemplaza con tu enlace de solicitud de cobro Binance Pay
+    const BINANCE_PAYMENT_DETAILS =
+      'Moneda: USDT (Binance Pay sin comisión de red)\n' +
+      'Binance Pay ID: 000000000 (Configura aquí)\n' +
+      'Correo Binance: tu-correo@ejemplo.com';
+    const ZINLI_PAYMENT_DETAILS =
+      'Billetera: Zinli (USD)\n' +
+      'Correo Zinli: tu-zinli@ejemplo.com (Configura aquí)\n' +
+      'Titular: Nelson Caldera';
+    const PAYPAL_PAYMENT_URL = 'https://www.paypal.com/paypalme/TU_USUARIO_PAYPAL';
+    const VEN_PAYMENT_DETAILS =
+      'Banesco: Cuenta / Pago Móvil (Configura aquí)\n' +
+      'Banco de Venezuela (BDV): Cuenta / Pago Móvil (Configura aquí)\n' +
+      'CI / RIF: V-00000000 · Teléfono: 0414-0000000\n' +
+      'Titular: Nelson Caldera';
+    const CALDERA_WHATSAPP_NUMBER = '584140000000'; // Sin '+' ni espacios
+    const CALDERA_PHONE_NUMBER = '+584140000000';
 
     let supabaseClient = null;
     let currentUser = null;
@@ -815,7 +935,51 @@
 
     const normalizeStage = s => (s === 'sitio1_desteto' || s === 'sitio2_precebo') ? s : 'sitio3_ceba';
 
+    function setupContactAndPaymentLinks() {
+      const binLink = document.getElementById('binancePayLink');
+      if (binLink) binLink.href = BINANCE_PAY_URL;
+
+      const binText = document.getElementById('binancePaymentText');
+      if (binText) binText.textContent = BINANCE_PAYMENT_DETAILS;
+
+      const zinText = document.getElementById('zinliPaymentText');
+      if (zinText) zinText.textContent = ZINLI_PAYMENT_DETAILS;
+
+      const ppLink = document.getElementById('paypalCheckoutLink');
+      if (ppLink) ppLink.href = PAYPAL_PAYMENT_URL;
+
+      const venText = document.getElementById('venPaymentText');
+      if (venText) venText.textContent = VEN_PAYMENT_DETAILS;
+
+      const callHref = `tel:${CALDERA_PHONE_NUMBER}`;
+      document.getElementById('calderaCallLink')?.setAttribute('href', callHref);
+      document.getElementById('modalCallLink')?.setAttribute('href', callHref);
+
+      const farmLabel = currentFarm ? `${currentFarm.name || 'Granja'} (${currentFarm.batch_name || 'Banda 01'})` : 'PorciCostos';
+      const userMail = currentUser?.email || (demoMode ? 'Modo Demo' : 'sin correo');
+      const waMsg = encodeURIComponent(`Hola Caldera, escribo desde PorciCostos (${farmLabel}, ${userMail}) para consultar / reportar pago del Plan Pro o asesoría.`);
+      const waHref = `https://wa.me/${CALDERA_WHATSAPP_NUMBER}?text=${waMsg}`;
+
+      document.getElementById('calderaWaLink')?.setAttribute('href', waHref);
+      document.getElementById('modalWaReceiptLink')?.setAttribute('href', waHref);
+    }
+
+    function switchPayMethod(method) {
+      const map = {
+        binance: { tab: 'payTabBinance', box: 'payBoxBinance' },
+        zinli: { tab: 'payTabZinli', box: 'payBoxZinli' },
+        paypal: { tab: 'payTabPaypal', box: 'payBoxPaypal' },
+        venezuela: { tab: 'payTabVen', box: 'payBoxVen' }
+      };
+      Object.entries(map).forEach(([key, ids]) => {
+        const active = key === method;
+        document.getElementById(ids.tab)?.classList.toggle('active', active);
+        document.getElementById(ids.box)?.classList.toggle('hidden', !active);
+      });
+    }
+
     function initSupabase() {
+      setupContactAndPaymentLinks();
       const url = (localStorage.getItem('sb_url') || DEFAULT_SUPABASE_URL).trim();
       const key = (localStorage.getItem('sb_key') || DEFAULT_SUPABASE_ANON_KEY).trim();
       if (url.startsWith('http') && key.length > 15 && window.supabase) {
@@ -836,7 +1000,11 @@
     }
 
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-    function openUpgradeModal() { document.getElementById('upgradeModal').classList.remove('hidden'); }
+    function openUpgradeModal() {
+      setupContactAndPaymentLinks();
+      switchPayMethod('binance');
+      document.getElementById('upgradeModal').classList.remove('hidden');
+    }
 
     function saveSupabaseConfig() {
       localStorage.setItem('sb_url', document.getElementById('cfgUrl').value.trim());
@@ -869,7 +1037,7 @@
       const password = document.getElementById('authPassword').value;
       const msgEl = document.getElementById('authMsg');
       const { data, error } = await supabaseClient.auth.signUp({ email, password });
-      if (error) { msgEl.style.color = 'var(--danger)'; msgEl.textContent = error.message; return; }
+      if (error) { msgEl.textContent = error.message; return; }
       msgEl.style.color = 'var(--success)';
       msgEl.textContent = data?.session ? 'Cuenta creada.' : 'Revisa tu correo para confirmar.';
     }
@@ -977,6 +1145,7 @@
       const addWeigh = document.getElementById('addWeighBtn');
       if (addWeigh) addWeigh.disabled = !isPro;
       renderFarmSelector();
+      setupContactAndPaymentLinks();
     }
 
     function renderFarmSelector() {
@@ -1002,6 +1171,7 @@
         farmWeighings = (saved.farmWeighings || []).filter(w => w.farm_id === farmId);
       }
 
+      setupContactAndPaymentLinks();
       populateForm();
       renderInputsTable();
       renderWeighingsTable();
@@ -1095,6 +1265,7 @@
       currentFarm.name = document.getElementById('farmNameInput').value.trim() || 'Granja';
       currentFarm.batch_name = document.getElementById('batchNameInput').value.trim() || 'Banda 01';
       renderFarmSelector();
+      setupContactAndPaymentLinks();
       scheduleSave();
     }
 
