@@ -90,6 +90,39 @@
       color: #334155;
     }
 
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrap input {
+      padding-right: 2.5rem;
+    }
+
+    .eye-btn {
+      position: absolute;
+      right: 0.45rem;
+      background: transparent;
+      color: var(--muted);
+      padding: 0.25rem 0.4rem;
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
+    .eye-btn:hover { color: var(--primary); }
+
+    .forgot-link {
+      background: transparent;
+      color: var(--primary);
+      padding: 0;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+
+    .forgot-link:hover { color: var(--primary-hover); }
+
     .hint {
       display: block;
       font-size: 0.72rem;
@@ -390,8 +423,14 @@
       <input type="email" id="authEmail" placeholder="productor@granja.com" />
     </div>
     <div class="form-group">
-      <label for="authPassword">Contraseña (mín. 6 caracteres)</label>
-      <input type="password" id="authPassword" placeholder="••••••••" />
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+        <label for="authPassword" style="margin-bottom:0;">Contraseña (mín. 6 caracteres)</label>
+        <button type="button" class="forgot-link" onclick="sendPasswordReset()">Olvidé mi contraseña</button>
+      </div>
+      <div class="password-wrap">
+        <input type="password" id="authPassword" placeholder="••••••••" />
+        <button type="button" id="togglePassBtn" class="eye-btn" aria-label="Mostrar u ocultar contraseña" onclick="togglePasswordVisibility()">👁</button>
+      </div>
     </div>
     <div style="display:flex; gap:0.5rem; margin-top:0.9rem;">
       <button class="btn-primary" onclick="signIn()">Iniciar Sesión</button>
@@ -831,6 +870,28 @@
     </div>
   </div>
 
+  <!-- MODAL NUEVA CONTRASEÑA (TRAS CLIC EN CORREO) -->
+  <div id="resetPasswordModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 style="margin-bottom:0.4rem; color:var(--primary);">Nueva Contraseña</h3>
+      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:0.85rem;">
+        Escribe tu nueva contraseña para completar la recuperación de tu cuenta.
+      </p>
+      <div class="form-group">
+        <label for="newResetPassword">Nueva contraseña (mín. 6 caracteres)</label>
+        <div class="password-wrap">
+          <input type="password" id="newResetPassword" placeholder="••••••••" />
+          <button type="button" id="toggleNewPassBtn" class="eye-btn" aria-label="Mostrar u ocultar nueva contraseña" onclick="toggleNewPasswordVisibility()">👁</button>
+        </div>
+      </div>
+      <p id="resetPassMsg" style="font-size:0.82rem; color:var(--danger); margin-bottom:0.6rem;"></p>
+      <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+        <button type="button" class="btn-secondary" onclick="closeModal('resetPasswordModal')">Cancelar</button>
+        <button type="button" class="btn-primary btn-sm" onclick="updateRecoveredPassword()">Guardar Contraseña</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL PRO CON BINANCE (USDT), ZINLI, PAYPAL, BANESCO / BDV Y ALERTA DE CALDERA -->
   <div id="upgradeModal" class="modal-backdrop hidden">
     <div class="modal">
@@ -978,6 +1039,84 @@
       });
     }
 
+    function togglePasswordVisibility() {
+      const inp = document.getElementById('authPassword');
+      const btn = document.getElementById('togglePassBtn');
+      if (!inp || !btn) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈' : '👁';
+    }
+
+    function toggleNewPasswordVisibility() {
+      const inp = document.getElementById('newResetPassword');
+      const btn = document.getElementById('toggleNewPassBtn');
+      if (!inp || !btn) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈' : '👁';
+    }
+
+    async function sendPasswordReset() {
+      const msgEl = document.getElementById('authMsg');
+      msgEl.style.color = 'var(--danger)';
+      msgEl.textContent = '';
+
+      if (!supabaseClient) {
+        msgEl.textContent = 'Configura Supabase para enviar correos de recuperación.';
+        return;
+      }
+
+      const email = document.getElementById('authEmail').value.trim();
+      if (!email) {
+        msgEl.textContent = 'Escribe primero tu correo electrónico en el campo de arriba.';
+        document.getElementById('authEmail').focus();
+        return;
+      }
+
+      const redirectUrl = window.location.origin + window.location.pathname;
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: redirectUrl
+      });
+
+      if (error) {
+        msgEl.textContent = error.message;
+        return;
+      }
+
+      msgEl.style.color = 'var(--success)';
+      msgEl.textContent = `Correo enviado a ${email}. Revisa tu bandeja o spam y abre el enlace.`;
+    }
+
+    async function updateRecoveredPassword() {
+      const msgEl = document.getElementById('resetPassMsg');
+      const newPass = document.getElementById('newResetPassword').value;
+      msgEl.style.color = 'var(--danger)';
+      msgEl.textContent = '';
+
+      if (!newPass || newPass.length < 6) {
+        msgEl.textContent = 'La contraseña debe tener al menos 6 caracteres.';
+        return;
+      }
+
+      if (!supabaseClient) {
+        msgEl.textContent = 'Cliente de Supabase no inicializado.';
+        return;
+      }
+
+      const { error } = await supabaseClient.auth.updateUser({ password: newPass });
+      if (error) {
+        msgEl.textContent = error.message;
+        return;
+      }
+
+      closeModal('resetPasswordModal');
+      document.getElementById('newResetPassword').value = '';
+      const authMsg = document.getElementById('authMsg');
+      authMsg.style.color = 'var(--success)';
+      authMsg.textContent = 'Contraseña actualizada. Ya puedes iniciar sesión.';
+    }
+
     function initSupabase() {
       setupContactAndPaymentLinks();
       const url = (localStorage.getItem('sb_url') || DEFAULT_SUPABASE_URL).trim();
@@ -986,6 +1125,14 @@
         try {
           supabaseClient = window.supabase.createClient(url, key);
           document.getElementById('configBanner')?.classList.add('hidden');
+          supabaseClient.auth.onAuthStateChange((event, session) => {
+            if (event === 'PASSWORD_RECOVERY') {
+              document.getElementById('resetPasswordModal')?.classList.remove('hidden');
+            } else if (session?.user && !currentUser) {
+              currentUser = session.user;
+              loadUserData();
+            }
+          });
           checkSession();
           return;
         } catch (e) { console.error(e); }
