@@ -438,7 +438,10 @@
     </div>
     <p id="authMsg" style="margin-top:0.75rem; font-size:0.82rem; color:var(--danger);"></p>
     <hr class="divider" />
-    <button class="btn-secondary" style="width:100%;" onclick="enterDemoMode()">Entrar en Modo Demo Local</button>
+    <button class="btn-secondary" style="width:100%;" onclick="enterDemoMode()">Entrar sin Internet (Modo Local)</button>
+    <small class="hint" style="text-align:center; margin-top:0.4rem;">
+      Si tu conexión falla o estás en campo sin señal, entra directo y guarda tu respaldo en archivo.
+    </small>
   </div>
 
   <!-- APP PRINCIPAL -->
@@ -462,7 +465,7 @@
     </header>
 
     <div class="container">
-      <!-- BARRA DE GRANJA -->
+      <!-- BARRA DE GRANJA Y RESPALDO -->
       <div class="farm-bar">
         <div class="farm-controls">
           <div>
@@ -478,9 +481,12 @@
             <input type="text" id="batchNameInput" onchange="updateFarmMeta()" />
           </div>
         </div>
-        <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-          <button class="btn-secondary btn-sm" onclick="flushSave()">Guardar</button>
-          <button class="btn-primary btn-sm" onclick="createNewFarm()">+ Nueva Granja</button>
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn-secondary btn-sm" onclick="downloadFarmBackup()">Descargar Respaldo</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="triggerBackupRestore()">Cargar Respaldo</button>
+          <input type="file" id="backupFileInput" accept=".json,application/json" class="hidden" onchange="handleBackupFile(event)" />
+          <button type="button" class="btn-secondary btn-sm" onclick="flushSave()">Guardar</button>
+          <button type="button" class="btn-primary btn-sm" onclick="createNewFarm()">+ Nueva Granja</button>
         </div>
       </div>
 
@@ -1017,7 +1023,7 @@
       document.getElementById('modalCallLink')?.setAttribute('href', callHref);
 
       const farmLabel = currentFarm ? `${currentFarm.name || 'Granja'} (${currentFarm.batch_name || 'Banda 01'})` : 'PorciCostos';
-      const userMail = currentUser?.email || (demoMode ? 'Modo Demo' : 'sin correo');
+      const userMail = currentUser?.email || (demoMode ? 'Modo Local' : 'sin correo');
       const waMsg = encodeURIComponent(`Hola Caldera, escribo desde PorciCostos (${farmLabel}, ${userMail}) para consultar / reportar pago del Plan Pro o asesoría.`);
       const waHref = `https://wa.me/${CALDERA_WHATSAPP_NUMBER}?text=${waMsg}`;
 
@@ -1166,25 +1172,36 @@
     }
 
     async function signIn() {
-      if (!supabaseClient) return alert('Configura Supabase o usa el Modo Demo.');
+      if (!supabaseClient) return alert('Configura Supabase o entra en Modo Local.');
       const email = document.getElementById('authEmail').value.trim();
       const password = document.getElementById('authPassword').value;
       const msgEl = document.getElementById('authMsg');
       msgEl.style.color = 'var(--danger)';
       msgEl.textContent = '';
       const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) { msgEl.textContent = error.message; return; }
+      if (error) {
+        msgEl.textContent = error.message === 'Failed to fetch' || error.message.includes('NetworkError')
+          ? 'Sin conexión con la nube. Puedes usar "Entrar sin Internet (Modo Local)" abajo y descargar tu respaldo.'
+          : error.message;
+        return;
+      }
       currentUser = data.user;
       await loadUserData();
     }
 
     async function signUp() {
-      if (!supabaseClient) return alert('Configura Supabase o usa el Modo Demo.');
+      if (!supabaseClient) return alert('Configura Supabase o entra en Modo Local.');
       const email = document.getElementById('authEmail').value.trim();
       const password = document.getElementById('authPassword').value;
       const msgEl = document.getElementById('authMsg');
+      msgEl.style.color = 'var(--danger)';
       const { data, error } = await supabaseClient.auth.signUp({ email, password });
-      if (error) { msgEl.textContent = error.message; return; }
+      if (error) {
+        msgEl.textContent = error.message === 'Failed to fetch' || error.message.includes('NetworkError')
+          ? 'Sin conexión con la nube. Puedes usar "Entrar sin Internet (Modo Local)" abajo y descargar tu respaldo.'
+          : error.message;
+        return;
+      }
       msgEl.style.color = 'var(--success)';
       msgEl.textContent = data?.session ? 'Cuenta creada.' : 'Revisa tu correo para confirmar.';
     }
@@ -1247,7 +1264,7 @@
       farmWeighings = saved.farmWeighings || [];
       if (!farms.length) {
         farms = [{
-          id: 'demo-farm-1', name: 'Agrícola La Reina (Demo)', batch_name: 'Banda 01',
+          id: 'demo-farm-1', name: 'Agrícola La Reina (Local)', batch_name: 'Banda 01',
           weaned_mode: 'direct', direct_weaned_per_batch: 248,
           buy_external_piglets: false, external_piglet_cost: 50, params: getDefaultParams()
         }];
@@ -1283,7 +1300,7 @@
       document.getElementById('appSection').classList.remove('hidden');
       const isPro = userProfile.plan_tier === 'pro';
       const badge = document.getElementById('planBadge');
-      badge.textContent = isPro ? 'Plan Pro' : 'Plan Gratis';
+      badge.textContent = demoMode ? 'Modo Local' : (isPro ? 'Plan Pro' : 'Plan Gratis');
       badge.className = 'badge ' + (isPro ? 'badge-pro' : 'badge-free');
       if (isPro) document.getElementById('upgradeBtn').classList.add('hidden');
       document.getElementById('cebaProLock').classList.toggle('hidden', isPro);
@@ -1354,6 +1371,122 @@
       farms.push(nf);
       renderFarmSelector();
       await selectFarm(nf.id);
+    }
+
+    // --- RESPALDO DESCARGABLE Y RESTAURACIÓN EN ARCHIVO .JSON ---
+    function downloadFarmBackup() {
+      if (!currentFarm) return;
+      const backupPayload = {
+        app: 'PorciCostosPro',
+        version: 1,
+        exported_at: new Date().toISOString(),
+        farm: {
+          name: currentFarm.name,
+          batch_name: currentFarm.batch_name,
+          weaned_mode: currentFarm.weaned_mode,
+          direct_weaned_per_batch: currentFarm.direct_weaned_per_batch,
+          buy_external_piglets: currentFarm.buy_external_piglets,
+          external_piglet_cost: currentFarm.external_piglet_cost,
+          params: currentFarm.params
+        },
+        inputs: farmInputs.map(({ id, farm_id, ...rest }) => rest),
+        weighings: farmWeighings.map(({ id, farm_id, ...rest }) => rest)
+      };
+
+      const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      const safeName = (currentFarm.name || 'granja').toLowerCase().replace(/[^a-z0-9]+/gi, '_');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = URL.createObjectURL(blob);
+      a.download = `respaldo_${safeName}_${dateStr}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      document.getElementById('saveStatus').textContent = 'Respaldo descargado ✓';
+    }
+
+    function triggerBackupRestore() {
+      const fileInput = document.getElementById('backupFileInput');
+      if (fileInput) {
+        fileInput.value = '';
+        fileInput.click();
+      }
+    }
+
+    async function handleBackupFile(event) {
+      const file = event.target?.files?.[0];
+      if (!file || !currentFarm) return;
+
+      try {
+        const rawText = await file.text();
+        const data = JSON.parse(rawText);
+
+        if (data.app !== 'PorciCostosPro' || !data.farm || !Array.isArray(data.inputs)) {
+          alert('El archivo seleccionado no es un respaldo válido de PorciCostos Pro.');
+          return;
+        }
+
+        const confirmLoad = confirm(`¿Cargar los datos de "${data.farm.name || 'Respaldo'}" (${data.farm.batch_name || 'Banda'}) en la granja actual? Esto reemplazará los valores actuales de esta granja.`);
+        if (!confirmLoad) return;
+
+        currentFarm.name = data.farm.name || currentFarm.name;
+        currentFarm.batch_name = data.farm.batch_name || currentFarm.batch_name;
+        currentFarm.weaned_mode = data.farm.weaned_mode || 'calculated';
+        currentFarm.direct_weaned_per_batch = Number(data.farm.direct_weaned_per_batch) || 200;
+        currentFarm.buy_external_piglets = Boolean(data.farm.buy_external_piglets);
+        currentFarm.external_piglet_cost = Number(data.farm.external_piglet_cost) || 50;
+        currentFarm.params = { ...getDefaultParams(), ...(data.farm.params || {}) };
+
+        if (!demoMode && supabaseClient) {
+          await supabaseClient.from('farm_inputs').delete().eq('farm_id', currentFarm.id);
+          const toInsert = data.inputs.map((item, idx) => ({
+            farm_id: currentFarm.id,
+            sort_order: idx,
+            stage: normalizeStage(item.stage),
+            status: item.status || 'executed',
+            category: item.category || 'alimento',
+            name: item.name || 'Insumo',
+            package_cost: Number(item.package_cost) || 0,
+            package_units: Math.max(1, Number(item.package_units) || 1),
+            units_used: Number(item.units_used) || 0,
+            cost_basis: item.cost_basis || 'per_batch_stage',
+            annual_cost: Number(item.annual_cost) || 0,
+            annual_pigs_divisor: Math.max(1, Number(item.annual_pigs_divisor) || 1)
+          }));
+          if (toInsert.length) {
+            const { data: inserted } = await supabaseClient.from('farm_inputs').insert(toInsert).select();
+            farmInputs = inserted || [];
+          } else {
+            farmInputs = [];
+          }
+        } else {
+          farmInputs = data.inputs.map((item, idx) => ({
+            ...item,
+            id: 'inp-' + idx + '-' + Math.random().toString(36).slice(2, 6),
+            farm_id: currentFarm.id,
+            sort_order: idx
+          }));
+        }
+
+        farmWeighings = Array.isArray(data.weighings)
+          ? data.weighings.map((w, idx) => ({
+              ...w,
+              id: 'wgh-' + idx + '-' + Math.random().toString(36).slice(2, 6),
+              farm_id: currentFarm.id,
+              sort_order: idx
+            }))
+          : [];
+
+        renderFarmSelector();
+        populateForm();
+        renderInputsTable();
+        renderWeighingsTable();
+        recalculate();
+        await flushSave();
+        document.getElementById('saveStatus').textContent = 'Respaldo cargado ✓';
+      } catch (err) {
+        console.error(err);
+        alert('No se pudo leer el archivo de respaldo. Verifica que sea un archivo .json válido.');
+      }
     }
 
     function switchTab(tabId, btnEl) {
