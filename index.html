@@ -1901,11 +1901,97 @@
       return './logo.png';
     }
 
+    function obtenerRubrosPorSitio(m) {
+      const rubros = [
+        { key: 'alimento', label: 'Alimentos (Variable)', color: '#14532d' },
+        { key: 'sanidad', label: 'Sanidad (Variable)', color: '#d97706' },
+        { key: 'genetica', label: 'Genética / Reemplazos', color: '#1d4ed8' },
+        { key: 'mano_obra_servicios', label: 'Mano de Obra / Fijos', color: '#0f766e' }
+      ];
+
+      return rubros.map(r => {
+        const s1 = Number((m.totals.sitio1[r.key] + (r.key === 'genetica' ? m.deprecSitio1 : 0)).toFixed(2));
+        const s2 = m.isPro ? Number((m.totals.sitio2[r.key] || 0).toFixed(2)) : 0;
+        const s3 = m.isPro ? Number((m.totals.sitio3[r.key] || 0).toFixed(2)) : 0;
+        const total = m.isPro ? Number((s1 + s2 + s3).toFixed(2)) : s1;
+
+        const sitiosActivos = m.isPro
+          ? [
+              { nombre: 'Sitio 1', valor: s1 },
+              { nombre: 'Sitio 2', valor: s2 },
+              { nombre: 'Sitio 3', valor: s3 }
+            ]
+          : [{ nombre: 'Sitio 1', valor: s1 }];
+
+        sitiosActivos.sort((a, b) => b.valor - a.valor);
+        const mayorSitio = total > 0 ? sitiosActivos[0].nombre : 'Sitio 1';
+
+        return {
+          key: r.key,
+          label: r.label,
+          color: r.color,
+          s1,
+          s2,
+          s3,
+          total,
+          mayorSitio
+        };
+      });
+    }
+
+    function generarDiagnosticoProPorRubro(filas, m) {
+      const guias = {
+        alimento: {
+          diagnostico: 'Concentra el principal componente operativo del ciclo productivo.',
+          sugerencia: 'Revisar conversión alimenticia, desperdicio en comederos y ajuste de dietas en el sitio de mayor peso.'
+        },
+        sanidad: {
+          diagnostico: 'Refleja planes sanitarios, vacunas, tratamientos y bioseguridad.',
+          sugerencia: 'Priorizar prevención y control sanitario para evitar gastos curativos y mortalidad.'
+        },
+        genetica: {
+          diagnostico: 'Incluye reposición/depreciación reproductiva y material genético.',
+          sugerencia: 'Controlar reemplazos, días abiertos/DNP y eficiencia reproductiva por banda.'
+        },
+        mano_obra_servicios: {
+          diagnostico: 'Agrupa nómina, energía, agua, mantenimiento y gastos fijos diluidos.',
+          sugerencia: 'Evaluar eficiencia operativa por banda y optimizar consumos fijos y traslados.'
+        }
+      };
+
+      return filas.map(f => {
+        const base = guias[f.key] || {
+          diagnostico: 'Distribución del rubro entre los sitios evaluados.',
+          sugerencia: 'Revisar el sitio de mayor incidencia para optimizar el costo unitario.'
+        };
+        const extra = f.key === 'alimento' && m.isPro && m.feedConversion > 0
+          ? ` CA actual: ${m.feedConversion.toFixed(2)} : 1.`
+          : '';
+        return {
+          rubro: f.label,
+          mayorSitio: f.mayorSitio,
+          s1: f.s1,
+          s2: f.s2,
+          s3: f.s3,
+          total: f.total,
+          diagnostico: `${base.diagnostico}${extra} Mayor incidencia: ${f.mayorSitio}.`,
+          sugerencia: base.sugerencia
+        };
+      });
+    }
+
     function buildBrandedPdfHTML(m) {
       const logoSrc = getLogoDataUrl();
       const farmTitle = escapeHtml(currentFarm.name || 'Granja Sin Nombre');
       const batchTitle = escapeHtml(currentFarm.batch_name || 'Banda');
       const dateText = new Date().toLocaleDateString('es-VE');
+      const filas = obtenerRubrosPorSitio(m);
+      const diagnosticosPro = generarDiagnosticoProPorRubro(filas, m);
+
+      const totalS1 = filas.reduce((acc, r) => acc + r.s1, 0);
+      const totalS2 = filas.reduce((acc, r) => acc + r.s2, 0);
+      const totalS3 = filas.reduce((acc, r) => acc + r.s3, 0);
+      const grandTotal = filas.reduce((acc, r) => acc + r.total, 0);
 
       const prodCostHighlight = m.isPro
         ? `Costo kg en pie: $${m.costPerKgPie.toFixed(2)}/kg · Cerdo: $${m.costPerFinishedPig.toFixed(2)} · Desteto: $${m.costPerWeaned.toFixed(2)}`
@@ -1924,33 +2010,68 @@
         ? `${m.marginDisplay.label}: ${m.marginDisplay.perUnitText} (${m.marginDisplay.pctText})`
         : 'Margen de ganancia: Sin precio de referencia';
 
-      const map = [['alimento', 'Alimentos (Variable)'], ['sanidad', 'Sanidad (Variable)'], ['genetica', 'Genética (Variable)'], ['mano_obra_servicios', 'Mano de Obra / Fijos']];
-      const rows = map.map(([k, l]) => {
-        const s1 = m.totals.sitio1[k] + (k === 'genetica' ? m.deprecSitio1 : 0);
-        const s2 = m.isPro ? m.totals.sitio2[k] : 0;
-        const s3 = m.isPro ? m.totals.sitio3[k] : 0;
-        const tot = m.isPro ? (s1 + s2 + s3) : s1;
-        const proCols = m.isPro ? `<td style="text-align:right;">$${s2.toFixed(2)}</td><td style="text-align:right;">$${s3.toFixed(2)}</td>` : '';
-        return `<tr><td>${l}</td><td style="text-align:right;">$${s1.toFixed(2)}</td>${proCols}<td style="text-align:right;font-weight:700;">$${tot.toFixed(2)}</td></tr>`;
+      const proHeaders = m.isPro
+        ? '<th style="text-align:right;">Sitio 2 ($)</th><th style="text-align:right;">Sitio 3 ($)</th>'
+        : '';
+      const proTotalCols = m.isPro
+        ? `<td style="text-align:right;">$${totalS2.toFixed(2)}</td><td style="text-align:right;">$${totalS3.toFixed(2)}</td>`
+        : '';
+
+      const rowsHtml = filas.map(r => {
+        const pct = grandTotal > 0 ? ((r.total / grandTotal) * 100).toFixed(1) + '%' : '0.0%';
+        const proCells = m.isPro
+          ? `<td style="text-align:right;">$${r.s2.toFixed(2)}</td><td style="text-align:right;">$${r.s3.toFixed(2)}</td>`
+          : '';
+        return `<tr>
+          <td><strong>${escapeHtml(r.label)}</strong></td>
+          <td style="text-align:right;">$${r.s1.toFixed(2)}</td>
+          ${proCells}
+          <td style="text-align:right;font-weight:700;">$${r.total.toFixed(2)}</td>
+          <td style="text-align:right;">${pct}</td>
+          <td style="text-align:center;"><strong>${escapeHtml(r.mayorSitio)}</strong></td>
+        </tr>`;
       }).join('');
 
-      const totalS1Row = m.totals.sitio1.alimento + m.totals.sitio1.sanidad + m.totals.sitio1.genetica + m.totals.sitio1.mano_obra_servicios + m.deprecSitio1;
-      const totalS2Row = m.isPro ? (m.totals.sitio2.alimento + m.totals.sitio2.sanidad + m.totals.sitio2.genetica + m.totals.sitio2.mano_obra_servicios) : 0;
-      const totalS3Row = m.isPro ? (m.totals.sitio3.alimento + m.totals.sitio3.sanidad + m.totals.sitio3.genetica + m.totals.sitio3.mano_obra_servicios) : 0;
-      const grandTotalRow = m.isPro ? (totalS1Row + totalS2Row + totalS3Row) : totalS1Row;
-      const proTotalCols = m.isPro ? `<td style="text-align:right;">$${totalS2Row.toFixed(2)}</td><td style="text-align:right;">$${totalS3Row.toFixed(2)}</td>` : '';
-
       const filteredInputs = farmInputs.filter(i => m.isPro || normalizeStage(i.stage) === 'sitio1_desteto');
-      const detail = filteredInputs.length
-        ? filteredInputs.map(i => `<tr><td>${escapeHtml(normalizeStage(i.stage))}</td><td>${isFixedItem(i) ? 'Fijo / MO' : escapeHtml(i.category)}</td><td>${escapeHtml(i.name || 'Sin concepto')}</td><td style="text-align:right;">$${calcRowSubtotal(i).toFixed(2)}</td></tr>`).join('')
+      const detailHtml = filteredInputs.length
+        ? filteredInputs.map(i => `<tr>
+            <td>${escapeHtml(normalizeStage(i.stage))}</td>
+            <td>${isFixedItem(i) ? 'Fijo / MO' : escapeHtml(i.category)}</td>
+            <td>${escapeHtml(i.name || 'Sin concepto')}</td>
+            <td style="text-align:right;">$${calcRowSubtotal(i).toFixed(2)}</td>
+          </tr>`).join('')
         : `<tr><td colspan="4" style="text-align:center;color:#64748b;">Sin ítems registrados</td></tr>`;
 
-      const proHeaders = m.isPro ? '<th style="text-align:right;">Sitio 2</th><th style="text-align:right;">Sitio 3</th>' : '';
+      const proBlockHtml = m.isPro
+        ? `<div class="pro-box">
+            <h3>Diagnóstico y Sugerencias por Sitio (Clientes Pro)</h3>
+            ${diagnosticosPro.map(item => `
+              <div class="pro-item">
+                <div class="pro-item-title">${escapeHtml(item.rubro)} · Mayor incidencia: <span>${escapeHtml(item.mayorSitio)}</span></div>
+                <div><strong>Diagnóstico:</strong> ${escapeHtml(item.diagnostico)}</div>
+                <div><strong>Sugerencia:</strong> ${escapeHtml(item.sugerencia)}</div>
+              </div>
+            `).join('')}
+          </div>`
+        : `<div class="pro-locked">
+            <strong>Diagnóstico y Sugerencias para Clientes Pro:</strong> Activa el Plan Pro para ver el desglose comparativo de Sitio 2 y Sitio 3 y recomendaciones específicas por rubro.
+          </div>`;
+
+      const chartPayload = JSON.stringify({
+        isPro: m.isPro,
+        labels: filas.map(r => r.label),
+        colors: filas.map(r => r.color),
+        totals: filas.map(r => r.total),
+        s1: filas.map(r => r.s1),
+        s2: filas.map(r => r.s2),
+        s3: filas.map(r => r.s3)
+      });
 
       return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Reporte — Ganadero Inteligente</title>
+      <script src="https://cdn.jsdelivr.net/npm/chart.js"><\/script>
       <style>
         * { box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 18px; color: #1e293b; position: relative; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 18px; color: #1e293b; position: relative; background: #ffffff; }
         .watermark-layer {
           position: fixed;
           inset: 0;
@@ -1960,7 +2081,7 @@
           justify-content: center;
           pointer-events: none;
           z-index: 0;
-          opacity: 0.065;
+          opacity: 0.06;
           transform: rotate(-24deg);
           user-select: none;
         }
@@ -1971,15 +2092,18 @@
           display: flex;
           justify-content: space-between;
           align-items: center;
-          border-bottom: 3px solid #d97706;
-          padding-bottom: 10px;
+          background: linear-gradient(90deg, #14532d 0%, #166534 100%);
+          color: #ffffff;
+          padding: 12px 16px;
+          border-radius: 8px;
+          border-bottom: 4px solid #d97706;
           margin-bottom: 14px;
         }
         .brand-left { display: flex; align-items: center; gap: 12px; }
-        .brand-left img { height: 48px; width: auto; object-fit: contain; }
-        .brand-name { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #d97706; letter-spacing: 0.8px; }
-        h1 { color: #14532d; font-size: 19px; margin: 2px 0; }
-        .meta-right { text-align: right; font-size: 11px; color: #475569; }
+        .brand-left img { height: 46px; width: auto; background: #ffffff; padding: 3px; border-radius: 6px; object-fit: contain; }
+        .brand-name { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #fbbf24; letter-spacing: 0.8px; }
+        h1 { color: #ffffff; font-size: 18px; margin: 2px 0; }
+        .meta-right { text-align: right; font-size: 11px; color: #dcfce7; }
         .highlights { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
         .hl-box { padding: 10px 12px; border-radius: 8px; border: 2px solid; }
         .hl-cost { background: #fef3c7; border-color: #d97706; color: #78350f; }
@@ -1988,11 +2112,20 @@
         .hl-margin { background: ${marginBg}; border-color: ${marginBorder}; color: ${marginColor}; }
         .hl-margin small { display: block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
         .hl-margin strong { display: block; font-size: 14px; margin-top: 3px; }
-        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; background: rgba(255,255,255,0.92); }
+        .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+        .chart-card { border: 1px solid #cbd5e1; border-top: 3px solid #14532d; border-radius: 8px; padding: 10px; background: #ffffff; height: 245px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; background: rgba(255,255,255,0.95); }
         th { background: #14532d; color: #ffffff; padding: 6px 8px; border: 1px solid #14532d; text-align: left; }
         td { padding: 5px 8px; border: 1px solid #cbd5e1; }
         tr.total-row td { background: #dcfce7; color: #14532d; font-weight: 800; border-top: 2px solid #14532d; }
+        .pro-box { border: 1px solid #cbd5e1; border-left: 4px solid #d97706; border-radius: 8px; padding: 10px 12px; background: #f8fafc; margin-bottom: 14px; }
+        .pro-box h3 { color: #14532d; font-size: 14px; margin-bottom: 8px; }
+        .pro-item { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 7px 10px; margin-bottom: 6px; font-size: 12px; }
+        .pro-item-title { font-weight: 700; color: #14532d; margin-bottom: 2px; }
+        .pro-item-title span { color: #b45309; }
+        .pro-locked { background: #fffbeb; border: 1px dashed #d97706; color: #78350f; padding: 10px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 14px; }
         .footer-brand { font-size: 11px; color: #64748b; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 8px; }
+        @media print { .charts-grid { break-inside: avoid; } .pro-box { break-inside: avoid; } }
       </style></head><body>
       <div class="watermark-layer">
         <img src="${logoSrc}" alt="" onerror="this.style.display='none'" />
@@ -2009,7 +2142,7 @@
           </div>
           <div class="meta-right">
             <div><strong>Fecha:</strong> ${dateText}</div>
-            <div><strong>Plan:</strong> ${m.isPro ? 'Plan Pro' : 'Plan Gratis (Sitio 1)'}</div>
+            <div><strong>Plan:</strong> ${m.isPro ? 'Plan Pro (Sitios 1, 2 y 3)' : 'Plan Gratis (Sitio 1)'}</div>
           </div>
         </div>
 
@@ -2024,10 +2157,93 @@
           </div>
         </div>
 
-        <table><thead><tr><th>Rubro</th><th style="text-align:right;">Sitio 1</th>${proHeaders}<th style="text-align:right;">Total</th></tr></thead><tbody>${rows}<tr class="total-row"><td>TOTAL COSTOS</td><td style="text-align:right;">$${totalS1Row.toFixed(2)}</td>${proTotalCols}<td style="text-align:right;">$${grandTotalRow.toFixed(2)}</td></tr></tbody></table>
-        <table><thead><tr><th>Etapa</th><th>Tipo / Rubro</th><th>Concepto</th><th style="text-align:right;">Subtotal</th></tr></thead><tbody>${detail}</tbody></table>
+        <div class="charts-grid">
+          <div class="chart-card"><canvas id="pdfHorizTotal"></canvas></div>
+          <div class="chart-card"><canvas id="pdfHorizSitios"></canvas></div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Rubro</th>
+              <th style="text-align:right;">Sitio 1 ($)</th>
+              ${proHeaders}
+              <th style="text-align:right;">Total ($)</th>
+              <th style="text-align:right;">% Costo</th>
+              <th style="text-align:center;">Mayor Sitio</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+            <tr class="total-row">
+              <td>TOTAL COSTOS</td>
+              <td style="text-align:right;">$${totalS1.toFixed(2)}</td>
+              ${proTotalCols}
+              <td style="text-align:right;">$${grandTotal.toFixed(2)}</td>
+              <td style="text-align:right;">100.0%</td>
+              <td style="text-align:center;">${m.isPro ? (totalS3 >= totalS1 && totalS3 >= totalS2 ? 'Sitio 3' : (totalS1 >= totalS2 ? 'Sitio 1' : 'Sitio 2')) : 'Sitio 1'}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        ${proBlockHtml}
+
+        <table>
+          <thead><tr><th>Etapa</th><th>Tipo / Rubro</th><th>Concepto</th><th style="text-align:right;">Subtotal</th></tr></thead>
+          <tbody>${detailHtml}</tbody>
+        </table>
         <div class="footer-brand">Generado con <strong>PorciCostos · Ganadero Inteligente</strong></div>
       </div>
+
+      <script>
+        const cfg = ${chartPayload};
+        if (typeof Chart !== 'undefined') {
+          new Chart(document.getElementById('pdfHorizTotal'), {
+            type: 'bar',
+            data: {
+              labels: cfg.labels,
+              datasets: [{
+                label: 'Total ($)',
+                data: cfg.totals,
+                backgroundColor: cfg.colors
+              }]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                title: { display: true, text: 'Distribución General por Rubro ($)', color: '#14532d' }
+              }
+            }
+          });
+
+          const datasetsSitios = cfg.isPro
+            ? [
+                { label: 'Sitio 1', data: cfg.s1, backgroundColor: '#14532d' },
+                { label: 'Sitio 2', data: cfg.s2, backgroundColor: '#d97706' },
+                { label: 'Sitio 3', data: cfg.s3, backgroundColor: '#1d4ed8' }
+              ]
+            : [{ label: 'Sitio 1', data: cfg.s1, backgroundColor: '#14532d' }];
+
+          new Chart(document.getElementById('pdfHorizSitios'), {
+            type: 'bar',
+            data: {
+              labels: cfg.labels,
+              datasets: datasetsSitios
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                title: { display: true, text: 'Distribución Horizontal por Sitio ($)', color: '#14532d' }
+              }
+            }
+          });
+        }
+      <\/script>
       </body></html>`;
     }
 
@@ -2037,7 +2253,7 @@
       if (!w) return window.print();
       w.document.write(buildBrandedPdfHTML(getReportMetrics()));
       w.document.close();
-      setTimeout(() => w.print(), 250);
+      setTimeout(() => w.print(), 450);
     }
 
     function exportStyledExcel() {
@@ -2052,27 +2268,28 @@
         return;
       }
 
+      const filas = obtenerRubrosPorSitio(m);
+      const diagnosticosPro = generarDiagnosticoProPorRubro(filas, m);
+      const totalS1 = filas.reduce((acc, r) => acc + r.s1, 0);
+      const totalS2 = filas.reduce((acc, r) => acc + r.s2, 0);
+      const totalS3 = filas.reduce((acc, r) => acc + r.s3, 0);
+      const grandTotal = filas.reduce((acc, r) => acc + r.total, 0);
+
       const wb = XLSX.utils.book_new();
 
-      const totalS1 = m.totals.sitio1.alimento + m.totals.sitio1.sanidad + m.totals.sitio1.genetica + m.totals.sitio1.mano_obra_servicios + m.deprecSitio1;
-      const totalS2 = m.isPro ? (m.totals.sitio2.alimento + m.totals.sitio2.sanidad + m.totals.sitio2.genetica + m.totals.sitio2.mano_obra_servicios) : 0;
-      const totalS3 = m.isPro ? (m.totals.sitio3.alimento + m.totals.sitio3.sanidad + m.totals.sitio3.genetica + m.totals.sitio3.mano_obra_servicios) : 0;
-      const grandTotal = m.isPro ? (totalS1 + totalS2 + totalS3) : totalS1;
-
       const summaryRows = [
-        ['GANADERO INTELIGENTE — MARCA DE AGUA / IDENTIDAD OFICIAL', '', '', '', ''],
-        ['REPORTE DE COSTOS PORCINOS — PORCICOSTOS', '', '', `Fecha: ${dateStr}`, `Plan: ${m.isPro ? 'Pro' : 'Gratis'}`],
-        ['Granja:', farmLabel, 'Banda:', batchLabel, ''],
-        ['', '', '', '', ''],
-        ['INDICADORES DESTACADOS', 'VALOR', 'DETALLE', '', ''],
+        ['GANADERO INTELIGENTE — IDENTIDAD Y ESTRUCTURA DE COSTOS POR SITIO', '', '', '', '', '', ''],
+        ['REPORTE DE COSTOS PORCINOS — PORCICOSTOS', '', '', '', `Fecha: ${dateStr}`, `Plan: ${m.isPro ? 'Pro' : 'Gratis'}`, ''],
+        ['Granja:', farmLabel, 'Banda:', batchLabel, '', '', ''],
+        ['', '', '', '', '', '', ''],
+        ['INDICADORES DESTACADOS', 'VALOR', 'DETALLE', '', '', '', ''],
         [
           'COSTO DE PRODUCCIÓN (DESTETO / KG EN PIE)',
           m.isPro ? Number(m.costPerKgPie.toFixed(2)) : Number(m.costPerWeaned.toFixed(2)),
           m.isPro
             ? `$${m.costPerKgPie.toFixed(2)}/kg en pie · Cerdo: $${m.costPerFinishedPig.toFixed(2)} · Desteto: $${m.costPerWeaned.toFixed(2)}`
             : `$${m.costPerWeaned.toFixed(2)} por lechón destetado · Total Sitio 1: $${m.totalSitio1.toFixed(2)}`,
-          '',
-          ''
+          '', '', '', ''
         ],
         [
           'MARGEN DE GANANCIA / RESULTADO',
@@ -2080,36 +2297,33 @@
           m.marginDisplay.hasValue
             ? `${m.marginDisplay.label}: ${m.marginDisplay.perUnitText} (${m.marginDisplay.pctText}) · Banda: ${m.marginDisplay.batchText}`
             : 'Define margen o precio de referencia para calcular margen',
-          '',
-          ''
+          '', '', '', ''
         ],
-        ['', '', '', '', ''],
-        ['RESUMEN POR RUBRO', 'Sitio 1 ($)', 'Sitio 2 ($)', 'Sitio 3 ($)', 'Total ($)']
+        ['', '', '', '', '', '', ''],
+        ['RESUMEN POR RUBRO Y SITIO (DATOS PARA GRÁFICA HORIZONTAL)', 'Sitio 1 ($)', 'Sitio 2 ($)', 'Sitio 3 ($)', 'Total ($)', '% Participación', 'Mayor Sitio']
       ];
 
-      const catMap = [
-        ['alimento', 'Alimentos (Variable)'],
-        ['sanidad', 'Sanidad (Variable)'],
-        ['genetica', 'Genética (Variable)'],
-        ['mano_obra_servicios', 'Mano de Obra / Fijos']
-      ];
-
-      catMap.forEach(([k, label]) => {
-        const s1 = m.totals.sitio1[k] + (k === 'genetica' ? m.deprecSitio1 : 0);
-        const s2 = m.isPro ? m.totals.sitio2[k] : 0;
-        const s3 = m.isPro ? m.totals.sitio3[k] : 0;
-        const tot = m.isPro ? (s1 + s2 + s3) : s1;
-        summaryRows.push([label, Number(s1.toFixed(2)), Number(s2.toFixed(2)), Number(s3.toFixed(2)), Number(tot.toFixed(2))]);
+      filas.forEach(r => {
+        const pct = grandTotal > 0 ? Number((r.total / grandTotal).toFixed(4)) : 0;
+        summaryRows.push([r.label, r.s1, r.s2, r.s3, r.total, pct, r.mayorSitio]);
       });
 
-      summaryRows.push(['TOTAL COSTOS', Number(totalS1.toFixed(2)), Number(totalS2.toFixed(2)), Number(totalS3.toFixed(2)), Number(grandTotal.toFixed(2))]);
-      summaryRows.push(['', '', '', '', '']);
-      summaryRows.push(['Marca de agua / Sello:', 'GANADERO INTELIGENTE', 'Logo:', './logo.png', 'PorciCostos']);
+      summaryRows.push([
+        'TOTAL COSTOS',
+        Number(totalS1.toFixed(2)),
+        Number(totalS2.toFixed(2)),
+        Number(totalS3.toFixed(2)),
+        Number(grandTotal.toFixed(2)),
+        1,
+        m.isPro ? (totalS3 >= totalS1 && totalS3 >= totalS2 ? 'Sitio 3' : (totalS1 >= totalS2 ? 'Sitio 1' : 'Sitio 2')) : 'Sitio 1'
+      ]);
+
+      summaryRows.push(['', '', '', '', '', '', '']);
+      summaryRows.push(['Marca de agua / Sello:', 'GANADERO INTELIGENTE', 'Logo:', './logo.png', 'PorciCostos', '', '']);
 
       const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-      wsSummary['!cols'] = [{ wch: 44 }, { wch: 18 }, { wch: 36 }, { wch: 18 }, { wch: 18 }];
+      wsSummary['!cols'] = [{ wch: 44 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 16 }, { wch: 16 }];
 
-      // Estilos en celdas clave para resaltar Costo de Producción y Margen de Ganancia
       const titleFill = { patternType: 'solid', fgColor: { rgb: '14532D' } };
       const titleFont = { name: 'Calibri', sz: 12, bold: true, color: { rgb: 'FFFFFF' } };
       const costFill = { patternType: 'solid', fgColor: { rgb: 'FEF3C7' } };
@@ -2120,35 +2334,47 @@
       const marginNegFont = { name: 'Calibri', sz: 11, bold: true, color: { rgb: '991B1B' } };
       const watermarkFont = { name: 'Calibri', sz: 10, italic: true, color: { rgb: '64748B' } };
 
-      ['A1', 'B1', 'C1', 'D1', 'E1'].forEach(ref => {
-        if (wsSummary[ref]) {
-          wsSummary[ref].s = { fill: titleFill, font: titleFont };
-        }
+      ['A1', 'B1', 'C1', 'D1', 'E1', 'F1', 'G1'].forEach(ref => {
+        if (wsSummary[ref]) wsSummary[ref].s = { fill: titleFill, font: titleFont };
       });
 
       ['A6', 'B6', 'C6'].forEach(ref => {
-        if (wsSummary[ref]) {
-          wsSummary[ref].s = { fill: costFill, font: costFont };
-        }
+        if (wsSummary[ref]) wsSummary[ref].s = { fill: costFill, font: costFont };
       });
 
       const mFill = !m.marginDisplay.hasValue ? costFill : (m.marginDisplay.isPositive ? marginPosFill : marginNegFill);
       const mFont = !m.marginDisplay.hasValue ? costFont : (m.marginDisplay.isPositive ? marginPosFont : marginNegFont);
       ['A7', 'B7', 'C7'].forEach(ref => {
-        if (wsSummary[ref]) {
-          wsSummary[ref].s = { fill: mFill, font: mFont };
-        }
+        if (wsSummary[ref]) wsSummary[ref].s = { fill: mFill, font: mFont };
       });
 
       const lastRowIdx = summaryRows.length;
-      ['A', 'B', 'C', 'D', 'E'].forEach(col => {
+      ['A', 'B', 'C', 'D', 'E', 'F', 'G'].forEach(col => {
         const cellRef = `${col}${lastRowIdx}`;
-        if (wsSummary[cellRef]) {
-          wsSummary[cellRef].s = { font: watermarkFont };
-        }
+        if (wsSummary[cellRef]) wsSummary[cellRef].s = { font: watermarkFont };
       });
 
-      XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumen_Ganadero_Int');
+      XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumen_Sitios');
+
+      if (m.isPro) {
+        const proRows = [
+          ['GANADERO INTELIGENTE — DIAGNÓSTICO Y SUGERENCIAS (CLIENTES PRO)', '', '', '', '', '', '', ''],
+          ['Rubro', 'Mayor Incidencia', 'Sitio 1 ($)', 'Sitio 2 ($)', 'Sitio 3 ($)', 'Total ($)', 'Diagnóstico', 'Sugerencia Pro'],
+          ...diagnosticosPro.map(p => [
+            p.rubro,
+            p.mayorSitio,
+            p.s1,
+            p.s2,
+            p.s3,
+            p.total,
+            p.diagnostico,
+            p.sugerencia
+          ])
+        ];
+        const wsPro = XLSX.utils.aoa_to_sheet(proRows);
+        wsPro['!cols'] = [{ wch: 24 }, { wch: 16 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 44 }, { wch: 48 }];
+        XLSX.utils.book_append_sheet(wb, wsPro, 'Diagnostico_Pro');
+      }
 
       const filteredInputs = farmInputs.filter(i => m.isPro || normalizeStage(i.stage) === 'sitio1_desteto');
       const detailRows = [
