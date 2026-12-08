@@ -386,7 +386,7 @@
     }
 
     @media print {
-      header, .tabs, .farm-bar button, .btn-danger-text, .modal-backdrop, .caldera-alert { display: none !important; }
+      header, .tabs, .farm-bar button, .btn-danger-text, .modal-backdrop, .caldera-alert, #producerHelperPanel { display: none !important; }
       body { background: #fff !important; color: #000 !important; }
       .panel, .kpi-card, .farm-bar, .diag-card, .strip-item, .sub-box {
         display: block !important;
@@ -458,6 +458,9 @@
     </header>
 
     <div class="container">
+      <!-- PANEL DE PUESTA EN MARCHA, AVISOS, UNIDADES Y FIJOS VS VARIABLES -->
+      <div id="producerHelperPanel" style="margin: 0 0 1.05rem; display: grid; gap: 0.75rem;"></div>
+
       <!-- BARRA DE GRANJA Y RESPALDO -->
       <div class="farm-bar">
         <div class="farm-controls">
@@ -933,6 +936,7 @@
     const STORAGE_DATA_KEY = 'porcicostos_local_v4';
     const STORAGE_PRO_KEY = 'porcicostos_pro_unlocked';
     const STORAGE_PRODUCER_KEY = 'porcicostos_producer_name';
+    const PRODUCER_CHECKLIST_KEY = 'porcicostos_checklist_3pasos_v1';
 
     let userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
     let farms = [];
@@ -1823,6 +1827,7 @@
         </div>`).join('');
 
       if (m.isPro) renderSensitivitySim();
+      renderProducerHelperUI();
     }
 
     function updateSummaryAndChart(totals, deprecSitio1, m) {
@@ -1980,6 +1985,201 @@
       });
     }
 
+    function splitFixedVsVariableTotals(m) {
+      const fixedSitio1 = Number(((m.deprecSitio1 || 0) + (m.totals?.sitio1?.mano_obra_servicios || 0)).toFixed(2));
+      const fixedSitio2 = m.isPro ? Number((m.totals?.sitio2?.mano_obra_servicios || 0).toFixed(2)) : 0;
+      const fixedSitio3 = m.isPro ? Number((m.totals?.sitio3?.mano_obra_servicios || 0).toFixed(2)) : 0;
+      const fixedTotal = Number((fixedSitio1 + fixedSitio2 + fixedSitio3).toFixed(2));
+
+      const varSitio1 = Number((
+        (m.totals?.sitio1?.alimento || 0) +
+        (m.totals?.sitio1?.sanidad || 0) +
+        (m.totals?.sitio1?.genetica || 0)
+      ).toFixed(2));
+      const varSitio2 = m.isPro
+        ? Number(((m.totals?.sitio2?.alimento || 0) + (m.totals?.sitio2?.sanidad || 0) + (m.totals?.sitio2?.genetica || 0)).toFixed(2))
+        : 0;
+      const varSitio3 = m.isPro
+        ? Number(((m.totals?.sitio3?.alimento || 0) + (m.totals?.sitio3?.sanidad || 0) + (m.totals?.sitio3?.genetica || 0)).toFixed(2))
+        : 0;
+      const variableTotal = Number((varSitio1 + varSitio2 + varSitio3).toFixed(2));
+      const totalGeneral = Number((fixedTotal + variableTotal).toFixed(2));
+
+      return {
+        fixedSitio1,
+        fixedSitio2,
+        fixedSitio3,
+        fixedTotal,
+        varSitio1,
+        varSitio2,
+        varSitio3,
+        variableTotal,
+        totalGeneral
+      };
+    }
+
+    function getChecklistState() {
+      try {
+        const raw = localStorage.getItem(PRODUCER_CHECKLIST_KEY);
+        return raw ? JSON.parse(raw) : { step1: false, step2: false, step3: false };
+      } catch (_) {
+        return { step1: false, step2: false, step3: false };
+      }
+    }
+
+    function toggleChecklistStep(stepKey) {
+      const state = getChecklistState();
+      state[stepKey] = !state[stepKey];
+      try {
+        localStorage.setItem(PRODUCER_CHECKLIST_KEY, JSON.stringify(state));
+      } catch (_) {}
+      renderProducerHelperUI();
+    }
+
+    function getMissingDataAlerts(m) {
+      const alerts = [];
+      if (!currentFarm) return ['Selecciona o crea una granja para comenzar.'];
+
+      const weanedCount = Number(m ? m.weanedPigs : 0) || 0;
+      if (weanedCount <= 0) {
+        alerts.push('Falta la cantidad de lechones destetados en Sitio 1 para calcular el costo por lechón destetado.');
+      }
+
+      const hasInputs = Array.isArray(farmInputs) && farmInputs.length > 0;
+      if (!hasInputs) {
+        alerts.push('Aún no has cargado insumos ni costos fijos; agrega al menos un concepto para ver costos reales.');
+      }
+
+      if (m && m.isPro) {
+        const p = currentFarm.params || {};
+        const exitWeight = Number(p.peso_salida_kg || 0);
+        if (m.pigsSold <= 0 || exitWeight <= 0) {
+          alerts.push('En Plan Pro, completa el peso de salida (kg) y parámetros de banda para calcular el costo por kg en pie.');
+        }
+      }
+
+      if (m && m.marginDisplay && !m.marginDisplay.hasValue) {
+        alerts.push('Sin precio de referencia: define margen o precio de referencia para calcular el margen de ganancia.');
+      }
+
+      return alerts;
+    }
+
+    function updateProducerUnitConverter() {
+      const outEl = document.getElementById('producerUnitResult');
+      if (!outEl) return;
+
+      const sacks = Math.max(0, parseFloat(document.getElementById('unitSacksInput')?.value) || 0);
+      const sackKg = Math.max(1, parseFloat(document.getElementById('unitSackSizeSelect')?.value) || 40);
+      const pigs = Math.max(0, parseFloat(document.getElementById('unitPigsInput')?.value) || 0);
+      const avgKg = Math.max(0, parseFloat(document.getElementById('unitAvgWeightInput')?.value) || 0);
+      const pricePerPig = Math.max(0, parseFloat(document.getElementById('unitPricePerPigInput')?.value) || 0);
+
+      const totalFeedKg = sacks * sackKg;
+      const totalLiveKg = pigs * avgKg;
+      const impliedPricePerKg = avgKg > 0 && pricePerPig > 0 ? (pricePerPig / avgKg) : 0;
+
+      outEl.innerHTML =
+        `<strong>Alimento:</strong> ${totalFeedKg.toLocaleString('es-VE')} kg (${sacks} sacos de ${sackKg} kg) · ` +
+        `<strong>Peso vivo banda:</strong> ${totalLiveKg.toLocaleString('es-VE')} kg · ` +
+        (impliedPricePerKg > 0
+          ? `<strong>Equivalente por kg:</strong> $${impliedPricePerKg.toFixed(2)}/kg`
+          : `<strong>Equivalente por kg:</strong> indica peso prom. y precio/cerdo`);
+    }
+
+    function renderProducerHelperUI() {
+      const container = document.getElementById('producerHelperPanel');
+      if (!container || !currentFarm) return;
+
+      const m = typeof getReportMetrics === 'function' ? getReportMetrics() : null;
+      const alerts = getMissingDataAlerts(m);
+      const fv = m ? splitFixedVsVariableTotals(m) : null;
+      const chk = getChecklistState();
+
+      const prevValues = {
+        sacks: document.getElementById('unitSacksInput')?.value ?? '0',
+        sackSize: document.getElementById('unitSackSizeSelect')?.value ?? '40',
+        pigs: document.getElementById('unitPigsInput')?.value ?? '0',
+        avgKg: document.getElementById('unitAvgWeightInput')?.value ?? '0',
+        pricePerPig: document.getElementById('unitPricePerPigInput')?.value ?? '0'
+      };
+
+      const alertsHtml = alerts.length
+        ? `<div style="background:#fffbeb;border:1px solid #f59e0b;border-left:4px solid #d97706;border-radius:8px;padding:0.75rem 0.95rem;font-size:0.84rem;color:#78350f;">
+            <strong style="display:block;margin-bottom:0.25rem;">Avisos de datos incompletos:</strong>
+            <ul style="margin:0;padding-left:1.15rem;">
+              ${alerts.map(a => `<li>${escapeHtml(a)}</li>`).join('')}
+            </ul>
+          </div>`
+        : `<div style="background:#f0fdf4;border:1px solid #86efac;border-left:4px solid #16a34a;border-radius:8px;padding:0.65rem 0.95rem;font-size:0.84rem;color:#14532d;">
+            <strong>Datos completos:</strong> Los indicadores principales de tu granja y banda están listos.
+          </div>`;
+
+      const fvHtml = fv
+        ? `<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:0.75rem 0.95rem;font-size:0.84rem;color:#1e293b;">
+            <strong style="color:#14532d;display:block;margin-bottom:0.35rem;">Desglose rápido: Costos Variables vs. Costos Fijos</strong>
+            <div style="display:flex;flex-wrap:wrap;gap:1rem;">
+              <span><strong>Variables:</strong> $${fv.variableTotal.toFixed(2)}</span>
+              <span><strong>Fijos / MO / Deprec.:</strong> $${fv.fixedTotal.toFixed(2)}</span>
+              <span><strong>Total General:</strong> $${fv.totalGeneral.toFixed(2)}</span>
+            </div>
+          </div>`
+        : '';
+
+      const converterHtml = `
+        <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:0.75rem 0.95rem;font-size:0.84rem;">
+          <strong style="color:#14532d;display:block;margin-bottom:0.5rem;">Unidades familiares de finca (sacos, peso vivo y precio por cerdo):</strong>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:0.6rem;margin-bottom:0.55rem;">
+            <label style="display:flex;flex-direction:column;gap:0.2rem;font-size:0.76rem;margin:0;">
+              Sacos de alimento
+              <input id="unitSacksInput" type="number" min="0" step="1" value="${escapeHtml(prevValues.sacks)}" oninput="updateProducerUnitConverter()" />
+            </label>
+            <label style="display:flex;flex-direction:column;gap:0.2rem;font-size:0.76rem;margin:0;">
+              Tamaño de saco
+              <select id="unitSackSizeSelect" onchange="updateProducerUnitConverter()">
+                <option value="40" ${prevValues.sackSize === '40' ? 'selected' : ''}>Saco 40 kg</option>
+                <option value="25" ${prevValues.sackSize === '25' ? 'selected' : ''}>Saco 25 kg</option>
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:0.2rem;font-size:0.76rem;margin:0;">
+              Cerdos en banda
+              <input id="unitPigsInput" type="number" min="0" step="1" value="${escapeHtml(prevValues.pigs)}" oninput="updateProducerUnitConverter()" />
+            </label>
+            <label style="display:flex;flex-direction:column;gap:0.2rem;font-size:0.76rem;margin:0;">
+              Peso prom. cerdo (kg)
+              <input id="unitAvgWeightInput" type="number" min="0" step="0.1" value="${escapeHtml(prevValues.avgKg)}" oninput="updateProducerUnitConverter()" />
+            </label>
+            <label style="display:flex;flex-direction:column;gap:0.2rem;font-size:0.76rem;margin:0;">
+              Precio por cerdo ($)
+              <input id="unitPricePerPigInput" type="number" min="0" step="0.01" value="${escapeHtml(prevValues.pricePerPig)}" oninput="updateProducerUnitConverter()" />
+            </label>
+          </div>
+          <div id="producerUnitResult" style="color:#334155;background:#f8fafc;padding:0.45rem 0.65rem;border-radius:6px;border:1px solid #e2e8f0;"></div>
+        </div>`;
+
+      const checklistHtml = `
+        <div style="background:#ffffff;border:1px solid #cbd5e1;border-top:3px solid #14532d;border-radius:8px;padding:0.75rem 0.95rem;font-size:0.84rem;">
+          <strong style="color:#14532d;display:block;margin-bottom:0.4rem;">Guía rápida de puesta en marcha (3 pasos):</strong>
+          <div style="display:grid;gap:0.35rem;">
+            <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;margin:0;font-weight:500;">
+              <input type="checkbox" style="width:auto;" ${chk.step1 ? 'checked' : ''} onchange="toggleChecklistStep('step1')" />
+              <span style="${chk.step1 ? 'text-decoration:line-through;color:#64748b;' : ''}"><strong>1.</strong> Configura tu granja, banda y parámetros de Sitio 1.</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;margin:0;font-weight:500;">
+              <input type="checkbox" style="width:auto;" ${chk.step2 ? 'checked' : ''} onchange="toggleChecklistStep('step2')" />
+              <span style="${chk.step2 ? 'text-decoration:line-through;color:#64748b;' : ''}"><strong>2.</strong> Carga tus insumos variables y costos fijos / mano de obra.</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;margin:0;font-weight:500;">
+              <input type="checkbox" style="width:auto;" ${chk.step3 ? 'checked' : ''} onchange="toggleChecklistStep('step3')" />
+              <span style="${chk.step3 ? 'text-decoration:line-through;color:#64748b;' : ''}"><strong>3.</strong> Revisa el resumen, diagnóstico y descarga tu reporte en PDF o Excel.</span>
+            </label>
+          </div>
+        </div>`;
+
+      container.innerHTML = `${alertsHtml}${fvHtml}${converterHtml}${checklistHtml}`;
+      updateProducerUnitConverter();
+    }
+
     function buildBrandedPdfHTML(m) {
       const logoSrc = getLogoDataUrl();
       const farmTitle = escapeHtml(currentFarm.name || 'Granja Sin Nombre');
@@ -1987,6 +2187,7 @@
       const dateText = new Date().toLocaleDateString('es-VE');
       const filas = obtenerRubrosPorSitio(m);
       const diagnosticosPro = generarDiagnosticoProPorRubro(filas, m);
+      const fv = splitFixedVsVariableTotals(m);
 
       const totalS1 = filas.reduce((acc, r) => acc + r.s1, 0);
       const totalS2 = filas.reduce((acc, r) => acc + r.s2, 0);
@@ -2015,6 +2216,12 @@
         : '';
       const proTotalCols = m.isPro
         ? `<td style="text-align:right;">$${totalS2.toFixed(2)}</td><td style="text-align:right;">$${totalS3.toFixed(2)}</td>`
+        : '';
+      const proFvVarCols = m.isPro
+        ? `<td style="text-align:right;">$${fv.varSitio2.toFixed(2)}</td><td style="text-align:right;">$${fv.varSitio3.toFixed(2)}</td>`
+        : '';
+      const proFvFixCols = m.isPro
+        ? `<td style="text-align:right;">$${fv.fixedSitio2.toFixed(2)}</td><td style="text-align:right;">$${fv.fixedSitio3.toFixed(2)}</td>`
         : '';
 
       const rowsHtml = filas.map(r => {
@@ -2186,6 +2393,31 @@
           </tbody>
         </table>
 
+        <table>
+          <thead>
+            <tr>
+              <th>Estructura de Costos</th>
+              <th style="text-align:right;">Sitio 1 ($)</th>
+              ${proHeaders}
+              <th style="text-align:right;">Total ($)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Costos Variables</strong> (Alimento, Sanidad, Genética)</td>
+              <td style="text-align:right;">$${fv.varSitio1.toFixed(2)}</td>
+              ${proFvVarCols}
+              <td style="text-align:right;font-weight:700;">$${fv.variableTotal.toFixed(2)}</td>
+            </tr>
+            <tr>
+              <td><strong>Costos Fijos</strong> (Mano de Obra, Servicios, Depreciación)</td>
+              <td style="text-align:right;">$${fv.fixedSitio1.toFixed(2)}</td>
+              ${proFvFixCols}
+              <td style="text-align:right;font-weight:700;">$${fv.fixedTotal.toFixed(2)}</td>
+            </tr>
+          </tbody>
+        </table>
+
         ${proBlockHtml}
 
         <table>
@@ -2263,6 +2495,7 @@
         const farmLabel = escapeHtml((currentFarm.name || 'Granja Sin Nombre').trim());
         const batchLabel = escapeHtml((currentFarm.batch_name || 'Banda').trim());
         const dateStr = new Date().toISOString().slice(0, 10);
+        const fv = splitFixedVsVariableTotals(m);
 
         const rubrosDef = [
           { key: 'alimento', label: 'Alimentos (Variable)' },
@@ -2304,6 +2537,12 @@
           : '';
         const proTotalCols = m.isPro
           ? `<td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">$${totalS2.toFixed(2)}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">$${totalS3.toFixed(2)}</td>`
+          : '';
+        const proFvVarCols = m.isPro
+          ? `<td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">$${fv.varSitio2.toFixed(2)}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">$${fv.varSitio3.toFixed(2)}</td>`
+          : '';
+        const proFvFixCols = m.isPro
+          ? `<td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">$${fv.fixedSitio2.toFixed(2)}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">$${fv.fixedSitio3.toFixed(2)}</td>`
           : '';
 
         const rowsHtml = filas.map(r => {
@@ -2403,6 +2642,31 @@
                   <td style="border:2px solid #14532d;padding:7px;text-align:right;">$${grandTotal.toFixed(2)}</td>
                   <td style="border:2px solid #14532d;padding:7px;text-align:right;">100.0%</td>
                   <td style="border:2px solid #14532d;padding:7px;text-align:center;">${m.isPro ? (totalS3 >= totalS1 && totalS3 >= totalS2 ? 'Sitio 3' : (totalS1 >= totalS2 ? 'Sitio 1' : 'Sitio 2')) : 'Sitio 1'}</td>
+                </tr>
+              </tbody>
+            </table>
+            <br/>
+            <table style="width:100%;border-collapse:collapse;">
+              <thead>
+                <tr>
+                  <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Estructura Fijos vs. Variables</th>
+                  <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Sitio 1 ($)</th>
+                  ${proHeaders}
+                  <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Total ($)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;">Costos Variables</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">$${fv.varSitio1.toFixed(2)}</td>
+                  ${proFvVarCols}
+                  <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;font-weight:bold;">$${fv.variableTotal.toFixed(2)}</td>
+                </tr>
+                <tr>
+                  <td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;background:#fef3c7;color:#92400e;">Costos Fijos / MO / Deprec.</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">$${fv.fixedSitio1.toFixed(2)}</td>
+                  ${proFvFixCols}
+                  <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;font-weight:bold;">$${fv.fixedTotal.toFixed(2)}</td>
                 </tr>
               </tbody>
             </table>
