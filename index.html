@@ -333,11 +333,11 @@
     .pro-lock {
       background: #fffbeb;
       border: 1px dashed var(--accent);
-      padding: 1rem;
+      padding: 1.15rem;
       border-radius: 8px;
       text-align: center;
       margin: 0.75rem 0;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
     }
 
     .hidden { display: none !important; }
@@ -390,15 +390,15 @@
     </div>
 
     <div class="form-group">
-      <label for="producerNameInput">Nombre del Productor o Granja (opcional)</label>
-      <input type="text" id="producerNameInput" placeholder="Ej. Agropecuaria El Roble" />
+      <label for="producerNameInput">Nombre de la Granja o Productor</label>
+      <input type="text" id="producerNameInput" placeholder="" />
     </div>
 
     <button type="button" class="btn-primary" style="margin-top:0.4rem; font-size:0.95rem;" onclick="enterAppLocal(false)">
       Entrar a Calcular Costos (Gratis)
     </button>
     <small class="hint" style="text-align:center; margin-top:0.35rem;">
-      Tus datos se guardan automáticamente en este equipo y puedes descargar tu archivo de respaldo cuando quieras.
+      Formato limpio para ingresar tus propios parámetros y descargar tu respaldo cuando quieras.
     </small>
 
     <hr class="divider" />
@@ -467,22 +467,22 @@
         <div class="kpi-card">
           <div class="kpi-label">Sitio 1 · Lechón Desteto</div>
           <div class="kpi-value" id="kpiDestetoCost">$0.00</div>
-          <div class="kpi-sub" id="kpiDestetoSub">Sitio 2: $0.00/cerdo</div>
+          <div class="kpi-sub" id="kpiDestetoSub">Sitio 2: bloqueado en Plan Gratis</div>
         </div>
         <div class="kpi-card accent">
           <div class="kpi-label">Sitio 3 · Costo Kg en Pie</div>
           <div class="kpi-value" id="kpiKgPieCost">$0.00 / kg</div>
-          <div class="kpi-sub" id="kpiKgPieSub">Cerdo: $0.00 | Sug.: $0.00/kg</div>
+          <div class="kpi-sub" id="kpiKgPieSub">Exclusivo Plan Pro (Sitio 3)</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Conversión (S2–S3)</div>
           <div class="kpi-value" id="kpiCaValue">0.00 : 1</div>
-          <div class="kpi-sub" id="kpiCaSub">Alim/kg ganado: $0.00/kg</div>
+          <div class="kpi-sub" id="kpiCaSub">Exclusivo Plan Pro (S2–S3)</div>
         </div>
         <div class="kpi-card accent" id="kpiMarketCard">
           <div class="kpi-label" id="kpiMarketLabel">Resultado vs. Mercado</div>
           <div class="kpi-value" id="kpiMarketValue">$0.00 / kg</div>
-          <div class="kpi-sub" id="kpiMarketSub">Ref. mkt: $0.00/kg</div>
+          <div class="kpi-sub" id="kpiMarketSub">Exclusivo Plan Pro</div>
         </div>
       </div>
 
@@ -494,7 +494,7 @@
         </div>
         <div class="strip-item">
           <strong>Mortalidad Acumulada</strong>
-          <span id="stripMortalityLoss">0 bajas → $0.00 perdidos (Sem. 12: $0.00/cerdo)</span>
+          <span id="stripMortalityLoss">0 bajas → $0.00 perdidos (Sem. 0: $0.00/cerdo)</span>
         </div>
         <div class="strip-item">
           <strong>Caja y Contribución</strong>
@@ -505,10 +505,10 @@
       <!-- PESTAÑAS -->
       <div class="tabs">
         <button class="tab-btn active" onclick="switchTab('tab-sitio1', this)">1. Sitio 1</button>
-        <button class="tab-btn" onclick="switchTab('tab-ceba', this)">2. Sitio 2, Sitio 3 y Cortes</button>
+        <button class="tab-btn" onclick="switchTab('tab-ceba', this)">2. Sitio 2 y Sitio 3 (Pro)</button>
         <button class="tab-btn" onclick="switchTab('tab-insumos', this)">3. Insumos y MO</button>
         <button class="tab-btn" onclick="switchTab('tab-resumen', this)">4. Resumen</button>
-        <button class="tab-btn" onclick="switchTab('tab-diagnostico', this)">5. Diagnóstico y Simulador</button>
+        <button class="tab-btn" onclick="switchTab('tab-diagnostico', this)">5. Diagnóstico</button>
       </div>
 
       <!-- TAB 1: SITIO 1 -->
@@ -577,17 +577,17 @@
         </div>
       </div>
 
-      <!-- TAB 2: SITIO 2, SITIO 3, CORTES DE PESO Y MORTALIDAD -->
+      <!-- TAB 2: SITIO 2, SITIO 3, CORTES DE PESO Y MORTALIDAD (SOLO PRO) -->
       <div id="tab-ceba" class="panel hidden">
         <h3>Sitio 2 (Precebo), Sitio 3 (Ceba) y Cortes de Peso</h3>
 
         <div id="cebaProLock" class="pro-lock hidden">
-          <strong>Plan Pro:</strong> Desbloquea la edición de Sitio 2, Sitio 3, mortalidad y cortes periódicos de peso.
+          <strong>Función exclusiva del Plan Pro:</strong> Sitio 2 (precebo), Sitio 3 (ceba), mortalidad de engorde y cortes periódicos de peso están bloqueados en el Plan Gratis.
           <br /><br />
           <button class="btn-pro btn-sm" onclick="openUpgradeModal()">Activar Plan Pro</button>
         </div>
 
-        <div id="cebaFieldsWrap">
+        <div id="cebaContentWrap">
           <div class="grid-3">
             <div class="form-group">
               <label for="buyExternalSelect">Origen del Lechón</label>
@@ -644,67 +644,62 @@
               <input type="number" step="0.01" id="p_precio_mercado_kg_pie" oninput="onParamInput()" />
             </div>
           </div>
-        </div>
 
-        <!-- CORTES PERIÓDICOS DE PESO Y ALIMENTO -->
-        <div class="sub-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
-            <div>
-              <h4 style="margin:0;">Cortes de Peso y Alimento (Semanal / Quincenal)</h4>
-              <small class="hint" id="weighSummaryHint">Sin cortes registrados.</small>
+          <!-- CORTES PERIÓDICOS DE PESO Y ALIMENTO -->
+          <div class="sub-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
+              <div>
+                <h4 style="margin:0;">Cortes de Peso y Alimento (Semanal / Quincenal)</h4>
+                <small class="hint" id="weighSummaryHint">Sin cortes registrados.</small>
+              </div>
+              <button id="addWeighBtn" class="btn-primary btn-sm" onclick="addWeighingRow()">+ Agregar Corte</button>
             </div>
-            <button id="addWeighBtn" class="btn-primary btn-sm" onclick="addWeighingRow()">+ Agregar Corte</button>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Corte</th>
+                    <th>Fecha</th>
+                    <th class="num">Peso Prom. (kg)</th>
+                    <th class="num">Cerdos</th>
+                    <th class="num">Peso Lote (kg)</th>
+                    <th class="num">Alimento (kg)</th>
+                    <th class="num">Bajas</th>
+                    <th class="num">Ganancia (kg)</th>
+                    <th class="num">CA Corte</th>
+                    <th class="num">CA Acum.</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="weighingsTableBody"></tbody>
+              </table>
+            </div>
           </div>
-          <div id="weighProLock" class="pro-lock hidden">
-            Registra pesajes y alimento cada 7 o 15 días para calcular la conversión real del lote.
-            <br /><br />
-            <button class="btn-pro btn-sm" onclick="openUpgradeModal()">Activar Plan Pro</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Corte</th>
-                  <th>Fecha</th>
-                  <th class="num">Peso Prom. (kg)</th>
-                  <th class="num">Cerdos</th>
-                  <th class="num">Peso Lote (kg)</th>
-                  <th class="num">Alimento (kg)</th>
-                  <th class="num">Bajas</th>
-                  <th class="num">Ganancia (kg)</th>
-                  <th class="num">CA Corte</th>
-                  <th class="num">CA Acum.</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody id="weighingsTableBody"></tbody>
-            </table>
-          </div>
-        </div>
 
-        <!-- IMPACTO DE MORTALIDAD -->
-        <div class="sub-box mort">
-          <h4>Costo de Baja: Destete vs. Semana <span id="mortWeekTitle">12</span></h4>
-          <div class="stat-grid">
-            <div class="stat-card">
-              <small>Al Destete</small>
-              <strong id="mortWeanCost">$0.00 / cerdo</strong>
-              <span id="mortWeanDetail">Costo de salida en Sitio 1.</span>
-            </div>
-            <div class="stat-card">
-              <small>En Sitio 2 (Precebo)</small>
-              <strong id="mortS2Cost">$0.00 / cerdo</strong>
-              <span id="mortS2Detail">Desteto + precebo acumulado.</span>
-            </div>
-            <div class="stat-card">
-              <small>Semana <span id="mortWeekLabel">12</span> (Sitio 3)</small>
-              <strong id="mortWeekCost">$0.00 / cerdo</strong>
-              <span id="mortWeekDetail">Desteto + S2 + avance S3.</span>
-            </div>
-            <div class="stat-card">
-              <small>Pérdida Banda (S2 + S3)</small>
-              <strong id="mortTotalBurned">$0.00</strong>
-              <span id="mortTotalDetail">0 bajas S2 y 0 bajas S3.</span>
+          <!-- IMPACTO DE MORTALIDAD -->
+          <div class="sub-box mort">
+            <h4>Costo de Baja: Destete vs. Semana <span id="mortWeekTitle">0</span></h4>
+            <div class="stat-grid">
+              <div class="stat-card">
+                <small>Al Destete</small>
+                <strong id="mortWeanCost">$0.00 / cerdo</strong>
+                <span id="mortWeanDetail">Costo de salida en Sitio 1.</span>
+              </div>
+              <div class="stat-card">
+                <small>En Sitio 2 (Precebo)</small>
+                <strong id="mortS2Cost">$0.00 / cerdo</strong>
+                <span id="mortS2Detail">Desteto + precebo acumulado.</span>
+              </div>
+              <div class="stat-card">
+                <small>Semana <span id="mortWeekLabel">0</span> (Sitio 3)</small>
+                <strong id="mortWeekCost">$0.00 / cerdo</strong>
+                <span id="mortWeekDetail">Desteto + S2 + avance S3.</span>
+              </div>
+              <div class="stat-card">
+                <small>Pérdida Banda (S2 + S3)</small>
+                <strong id="mortTotalBurned">$0.00</strong>
+                <span id="mortTotalDetail">0 bajas S2 y 0 bajas S3.</span>
+              </div>
             </div>
           </div>
         </div>
@@ -713,9 +708,12 @@
       <!-- TAB 3: INVENTARIO -->
       <div id="tab-insumos" class="panel hidden">
         <h3>
-          <span>Insumos y Mano de Obra por Etapa</span>
+          <span id="inputsTitleText">Insumos y Mano de Obra (Sitio 1)</span>
           <button class="btn-primary btn-sm" onclick="addInputRow()">+ Agregar Ítem</button>
         </h3>
+        <div id="inputsFreeNote" class="hint hidden" style="margin-bottom:0.75rem;">
+          En Plan Gratis registras los costos de <strong>Sitio 1</strong>. Activa el <strong>Plan Pro</strong> para cargar costos de Sitio 2 y Sitio 3.
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
@@ -740,7 +738,12 @@
 
       <!-- TAB 4: RESUMEN -->
       <div id="tab-resumen" class="panel hidden">
-        <h3>Resumen por Etapa: Sitio 1 vs. Sitio 2 vs. Sitio 3</h3>
+        <h3 id="summaryTitleText">Resumen de Costos · Sitio 1</h3>
+        <div id="summaryProNotice" class="pro-lock hidden" style="margin-bottom:1rem;">
+          Estás viendo el resumen de <strong>Sitio 1</strong> del Plan Gratis. Activa el <strong>Plan Pro</strong> para ver el desglose y comparativo de <strong>Sitio 2</strong> y <strong>Sitio 3</strong>.
+          <br /><br />
+          <button class="btn-pro btn-sm" onclick="openUpgradeModal()">Activar Plan Pro</button>
+        </div>
         <div class="grid-2">
           <div style="max-width:340px; margin:0 auto;">
             <canvas id="costChart"></canvas>
@@ -748,11 +751,11 @@
           <div class="table-wrap">
             <table>
               <thead>
-                <tr>
+                <tr id="summaryHeadRow">
                   <th>Rubro</th>
                   <th class="num">Sitio 1</th>
-                  <th class="num">Sitio 2</th>
-                  <th class="num">Sitio 3</th>
+                  <th class="num col-pro-stage">Sitio 2</th>
+                  <th class="num col-pro-stage">Sitio 3</th>
                   <th class="num">Total</th>
                 </tr>
               </thead>
@@ -786,7 +789,7 @@
         <hr class="divider" />
 
         <div id="simProLock" class="pro-lock hidden">
-          <strong>Simulador Pro:</strong> Evalúa cambios en alimento, mortalidad en ceba y precio de venta.
+          <strong>Simulador Pro:</strong> Evalúa cambios en alimento, mortalidad en ceba y precio de venta (disponible solo en Plan Pro).
           <br /><br />
           <button class="btn-pro btn-sm" onclick="openUpgradeModal()">Activar Plan Pro</button>
         </div>
@@ -804,7 +807,7 @@
             </div>
             <div class="form-group">
               <label for="sim_sale_price_kg">Precio Simulado ($/kg)</label>
-              <input type="number" step="0.01" id="sim_sale_price_kg" value="2.40" oninput="renderSensitivitySim()" />
+              <input type="number" step="0.01" id="sim_sale_price_kg" value="0" oninput="renderSensitivitySim()" />
             </div>
           </div>
           <div class="stat-grid" style="margin-top:0.6rem;">
@@ -834,7 +837,7 @@
     <div class="modal">
       <h3 style="margin-bottom:0.35rem; color:var(--accent);">Activar PorciCostos Pro ($12/mes)</h3>
       <p style="font-size:0.84rem; color:var(--muted); margin-bottom:0.85rem;">
-        Granjas ilimitadas, edición completa de Sitio 2 y Sitio 3, cortes semanales/quincenales de peso, simulador de sensibilidad y trabajo sin internet con respaldo en archivo.
+        Granjas ilimitadas, desbloqueo de Sitio 2 y Sitio 3, cortes semanales/quincenales de peso, simulador de sensibilidad y respaldo en archivo.
       </p>
 
       <div class="form-group">
@@ -869,12 +872,11 @@
   </div>
 
   <script>
-    // Configura aquí las claves válidas que entregarás a tus suscriptores Pro y tus datos de contacto:
     const VALID_PRO_KEYS = ['CALDERA-PRO-2026', 'PORCI-PRO-2026', 'GANADERO-PRO'];
-    const CALDERA_WHATSAPP_NUMBER = '584145810174'; // Sin '+' ni espacios
-    const CALDERA_PHONE_NUMBER = '+584145810174';
+    const CALDERA_WHATSAPP_NUMBER = '584140000000';
+    const CALDERA_PHONE_NUMBER = '+584140000000';
 
-    const STORAGE_DATA_KEY = 'porcicostos_local_v2';
+    const STORAGE_DATA_KEY = 'porcicostos_local_v3';
     const STORAGE_PRO_KEY = 'porcicostos_pro_unlocked';
     const STORAGE_PRODUCER_KEY = 'porcicostos_producer_name';
 
@@ -893,7 +895,7 @@
       document.getElementById('calderaCallLink')?.setAttribute('href', callHref);
       document.getElementById('modalCallLink')?.setAttribute('href', callHref);
 
-      const farmLabel = currentFarm ? `${currentFarm.name || 'Granja'} (${currentFarm.batch_name || 'Banda 01'})` : 'PorciCostos';
+      const farmLabel = currentFarm ? `${currentFarm.name || 'Granja'} (${currentFarm.batch_name || 'Banda'})` : 'PorciCostos';
       const producer = localStorage.getItem(STORAGE_PRODUCER_KEY) || 'Productor';
       const waMsg = encodeURIComponent(`Hola Caldera, soy ${producer} desde PorciCostos (${farmLabel}). Quiero solicitar mi clave del Plan Pro o asesoría.`);
       const waHref = `https://wa.me/${CALDERA_WHATSAPP_NUMBER}?text=${waMsg}`;
@@ -941,6 +943,7 @@
       userProfile = { plan_tier: 'pro', subscription_status: 'active' };
       closeModal('upgradeModal');
       showApp();
+      renderInputsTable();
       renderWeighingsTable();
       recalculate();
     }
@@ -962,72 +965,55 @@
       document.getElementById('authSection').classList.remove('hidden');
     }
 
-    function getDefaultParams() {
+    // Formato virgen: todos los parámetros numéricos en 0 para que el productor ingrese los suyos
+    function getBlankParams() {
       return {
-        madres: 18, gestacion_dias: 115, lactancia_dias: 28, idc_dias: 7,
-        vida_util_partos: 6, nacidos_vivos: 14, mortalidad_lactancia: 10,
-        tasa_paricion: 88, valor_cerda: 800, peso_descarte_kg: 250,
-        precio_descarte_kg: 1.60, otros_insumos_pct: 3, margen_desteto_pct: 25,
-        peso_destete_kg: 7.5, peso_salida_sitio2_kg: 26, mortalidad_sitio2_pct: 2.0,
-        peso_salida_kg: 105, mortalidad_ceba_pct: 2.5, duracion_ceba_sem: 15,
-        semana_baja_eval: 12, alimento_ceba_kg: 0, margen_pie_pct: 25,
-        precio_mercado_kg_pie: 2.40
+        madres: 0, gestacion_dias: 0, lactancia_dias: 0, idc_dias: 0,
+        vida_util_partos: 0, nacidos_vivos: 0, mortalidad_lactancia: 0,
+        tasa_paricion: 0, valor_cerda: 0, peso_descarte_kg: 0,
+        precio_descarte_kg: 0, otros_insumos_pct: 0, margen_desteto_pct: 0,
+        peso_destete_kg: 0, peso_salida_sitio2_kg: 0, mortalidad_sitio2_pct: 0,
+        peso_salida_kg: 0, mortalidad_ceba_pct: 0, duracion_ceba_sem: 0,
+        semana_baja_eval: 0, alimento_ceba_kg: 0, margen_pie_pct: 0,
+        precio_mercado_kg_pie: 0
       };
     }
 
-    function getDefaultSeedInputs(farmId) {
-      const rows = [
-        ['sitio1_desteto', 'executed', 'alimento', 'Alimento Gestación', 32, 1, 103.5, 'per_batch_stage', 0, 4082],
-        ['sitio1_desteto', 'executed', 'alimento', 'Alimento Lactante', 34, 1, 75.6, 'per_batch_stage', 0, 4082],
-        ['sitio1_desteto', 'executed', 'alimento', 'Preiniciador Fase 3', 70, 1, 32.55, 'per_batch_stage', 0, 4082],
-        ['sitio1_desteto', 'executed', 'genetica', 'Kits Inseminación', 25, 1, 54, 'per_batch_stage', 0, 4082],
-        ['sitio1_desteto', 'executed', 'sanidad', 'E. coli / Clostridium', 90, 50, 36, 'per_batch_stage', 0, 4082],
-        ['sitio2_precebo', 'executed', 'alimento', 'Alimento Inicio', 35, 1, 161.2, 'per_batch_stage', 0, 4082],
-        ['sitio2_precebo', 'executed', 'sanidad', 'Micoplasma - Circovirus', 120, 50, 248, 'per_batch_stage', 0, 4082],
-        ['sitio2_precebo', 'executed', 'mano_obra_servicios', 'Operador Sitio 2', 0, 1, 1, 'annual_diluted', 7200, 4082],
-        ['sitio3_ceba', 'planned', 'alimento', 'Alimento Engorde', 35, 1, 1022.38, 'per_batch_stage', 0, 4082],
-        ['sitio3_ceba', 'planned', 'sanidad', 'APP / Estreptococo / PPC', 40.1, 50, 496, 'per_batch_stage', 0, 4082],
-        ['sitio3_ceba', 'planned', 'mano_obra_servicios', 'Operadores Ceba y Admin', 0, 1, 1, 'annual_diluted', 35480, 4082]
-      ];
-      return rows.map((r, i) => ({
-        id: 'inp-' + i + '-' + Math.random().toString(36).slice(2, 6),
-        farm_id: farmId, sort_order: i, stage: r[0], status: r[1], category: r[2],
-        name: r[3], package_cost: r[4], package_units: r[5], units_used: r[6],
-        cost_basis: r[7], annual_cost: r[8], annual_pigs_divisor: r[9]
-      }));
-    }
-
-    function getDefaultSeedWeighings(farmId) {
-      return [{
-        id: 'wgh-0-' + Math.random().toString(36).slice(2, 6),
-        farm_id: farmId, sort_order: 0, period_label: 'Entrada / Destete',
-        weigh_date: '', avg_weight_kg: 7.5, head_count: 248, feed_kg: 0, deaths_period: 0
-      }];
-    }
-
     function enterAppLocal(forcePro) {
-      const producerVal = document.getElementById('producerNameInput')?.value.trim();
-      if (producerVal) localStorage.setItem(STORAGE_PRODUCER_KEY, producerVal);
+      // Limpia cualquier dato antiguo de pruebas/demo para iniciar con formato virgen
+      localStorage.removeItem('porci_demo_data');
+      localStorage.removeItem('porcicostos_local_v2');
+
+      const producerVal = document.getElementById('producerNameInput')?.value.trim() || '';
+      if (producerVal) {
+        localStorage.setItem(STORAGE_PRODUCER_KEY, producerVal);
+      } else {
+        localStorage.removeItem(STORAGE_PRODUCER_KEY);
+      }
 
       const unlocked = forcePro || localStorage.getItem(STORAGE_PRO_KEY) === 'true';
       userProfile = unlocked
         ? { plan_tier: 'pro', subscription_status: 'active' }
         : { plan_tier: 'free', subscription_status: 'inactive' };
 
-      const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || localStorage.getItem('porci_demo_data') || '{}');
+      const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || '{}');
       farms = saved.farms || [];
       farmInputs = saved.farmInputs || [];
       farmWeighings = saved.farmWeighings || [];
 
       if (!farms.length) {
-        const defaultName = producerVal || 'Granja Principal';
         farms = [{
-          id: 'farm-1', name: defaultName, batch_name: 'Banda 01',
-          weaned_mode: 'direct', direct_weaned_per_batch: 248,
-          buy_external_piglets: false, external_piglet_cost: 50, params: getDefaultParams()
+          id: 'farm-1',
+          name: producerVal,
+          batch_name: '',
+          weaned_mode: 'calculated',
+          direct_weaned_per_batch: 0,
+          buy_external_piglets: false,
+          external_piglet_cost: 0,
+          params: getBlankParams()
         }];
-        farmInputs = getDefaultSeedInputs('farm-1');
-        farmWeighings = getDefaultSeedWeighings('farm-1');
+        farmInputs = [];
+        farmWeighings = [];
         persistLocalData();
       }
 
@@ -1040,21 +1026,41 @@
       document.getElementById('appSection').classList.remove('hidden');
       const isPro = userProfile.plan_tier === 'pro';
       const badge = document.getElementById('planBadge');
-      badge.textContent = isPro ? 'Plan Pro · Sin Internet' : 'Plan Gratis · Sin Internet';
+      badge.textContent = isPro ? 'Plan Pro · Sin Internet' : 'Plan Gratis · Solo Sitio 1';
       badge.className = 'badge ' + (isPro ? 'badge-pro' : 'badge-free');
+
       document.getElementById('upgradeBtn').classList.toggle('hidden', isPro);
+
+      // Bloqueo estricto de Sitio 2 y Sitio 3 en Plan Gratis
       document.getElementById('cebaProLock').classList.toggle('hidden', isPro);
-      document.querySelectorAll('#cebaFieldsWrap input, #cebaFieldsWrap select').forEach(el => { el.disabled = !isPro; });
-      document.getElementById('weighProLock')?.classList.toggle('hidden', isPro);
-      const addWeigh = document.getElementById('addWeighBtn');
-      if (addWeigh) addWeigh.disabled = !isPro;
+      document.getElementById('cebaContentWrap').classList.toggle('hidden', !isPro);
+      document.getElementById('inputsFreeNote').classList.toggle('hidden', isPro);
+      document.getElementById('inputsTitleText').textContent = isPro
+        ? 'Insumos y Mano de Obra por Etapa'
+        : 'Insumos y Mano de Obra (Sitio 1)';
+
+      document.getElementById('summaryProNotice').classList.toggle('hidden', isPro);
+      document.getElementById('summaryTitleText').textContent = isPro
+        ? 'Resumen por Etapa: Sitio 1 vs. Sitio 2 vs. Sitio 3'
+        : 'Resumen de Costos · Sitio 1 (Plan Gratis)';
+      document.querySelectorAll('.col-pro-stage').forEach(el => {
+        el.classList.toggle('hidden', !isPro);
+      });
+
+      document.getElementById('simProLock').classList.toggle('hidden', isPro);
+      document.getElementById('simBoxWrap').classList.toggle('hidden', !isPro);
+
       renderFarmSelector();
       setupContactLinks();
     }
 
     function renderFarmSelector() {
       const sel = document.getElementById('farmSelect');
-      sel.innerHTML = farms.map(f => `<option value="${f.id}">${escapeHtml(f.name)} — ${escapeHtml(f.batch_name || 'Banda')}</option>`).join('');
+      sel.innerHTML = farms.map(f => {
+        const labelFarm = (f.name || '').trim() || 'Sin nombre';
+        const labelBatch = (f.batch_name || '').trim() || 'Sin banda';
+        return `<option value="${f.id}">${escapeHtml(labelFarm)} — ${escapeHtml(labelBatch)}</option>`;
+      }).join('');
       if (currentFarm) sel.value = currentFarm.id;
     }
 
@@ -1062,14 +1068,11 @@
       if (currentFarm && currentFarm.id !== farmId) flushSave();
       currentFarm = farms.find(f => f.id === farmId);
       if (!currentFarm) return;
-      currentFarm.params = { ...getDefaultParams(), ...(currentFarm.params || {}) };
+      currentFarm.params = { ...getBlankParams(), ...(currentFarm.params || {}) };
 
-      const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || localStorage.getItem('porci_demo_data') || '{}');
+      const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || '{}');
       farmInputs = (saved.farmInputs || []).filter(i => i.farm_id === farmId);
       farmWeighings = (saved.farmWeighings || []).filter(w => w.farm_id === farmId);
-
-      if (!farmInputs.length) farmInputs = getDefaultSeedInputs(farmId);
-      if (!farmWeighings.length) farmWeighings = getDefaultSeedWeighings(farmId);
 
       setupContactLinks();
       populateForm();
@@ -1084,32 +1087,23 @@
         return;
       }
       flushSave();
-      const name = prompt('Nombre de la nueva granja:', 'Granja Nueva');
-      if (!name) return;
-
+      const name = (prompt('Nombre de la nueva granja:', '') || '').trim();
       const id = 'farm-' + Date.now();
       farms.push({
-        ...JSON.parse(JSON.stringify(currentFarm)),
         id,
-        name: name.trim(),
-        batch_name: 'Banda 01'
+        name,
+        batch_name: '',
+        weaned_mode: 'calculated',
+        direct_weaned_per_batch: 0,
+        buy_external_piglets: false,
+        external_piglet_cost: 0,
+        params: getBlankParams()
       });
-
-      const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || '{}');
-      const allInputs = (saved.farmInputs || []).concat(getDefaultSeedInputs(id));
-      const allWeighings = (saved.farmWeighings || []).concat(getDefaultSeedWeighings(id));
-
-      localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify({
-        farms,
-        farmInputs: allInputs,
-        farmWeighings: allWeighings
-      }));
-
+      persistLocalData();
       renderFarmSelector();
       selectFarm(id);
     }
 
-    // --- RESPALDO DESCARGABLE Y RESTAURACIÓN EN ARCHIVO .JSON ---
     function downloadFarmBackup() {
       if (!currentFarm) return;
       flushSave();
@@ -1118,12 +1112,12 @@
         version: 1,
         exported_at: new Date().toISOString(),
         farm: {
-          name: currentFarm.name,
-          batch_name: currentFarm.batch_name,
-          weaned_mode: currentFarm.weaned_mode,
-          direct_weaned_per_batch: currentFarm.direct_weaned_per_batch,
-          buy_external_piglets: currentFarm.buy_external_piglets,
-          external_piglet_cost: currentFarm.external_piglet_cost,
+          name: currentFarm.name || '',
+          batch_name: currentFarm.batch_name || '',
+          weaned_mode: currentFarm.weaned_mode || 'calculated',
+          direct_weaned_per_batch: Number(currentFarm.direct_weaned_per_batch) || 0,
+          buy_external_piglets: Boolean(currentFarm.buy_external_piglets),
+          external_piglet_cost: Number(currentFarm.external_piglet_cost) || 0,
           params: currentFarm.params
         },
         inputs: farmInputs.map(({ id, farm_id, ...rest }) => rest),
@@ -1132,7 +1126,7 @@
 
       const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json;charset=utf-8' });
       const a = document.createElement('a');
-      const safeName = (currentFarm.name || 'granja').toLowerCase().replace(/[^a-z0-9]+/gi, '_');
+      const safeName = ((currentFarm.name || 'granja').toLowerCase().replace(/[^a-z0-9]+/gi, '_')) || 'granja';
       const dateStr = new Date().toISOString().slice(0, 10);
       a.href = URL.createObjectURL(blob);
       a.download = `respaldo_${safeName}_${dateStr}.json`;
@@ -1162,16 +1156,16 @@
           return;
         }
 
-        const confirmLoad = confirm(`¿Cargar los datos de "${data.farm.name || 'Respaldo'}" (${data.farm.batch_name || 'Banda'}) en la granja actual? Esto reemplazará los valores actuales de esta granja.`);
+        const confirmLoad = confirm(`¿Cargar los datos del respaldo en la granja actual? Esto reemplazará los valores actuales.`);
         if (!confirmLoad) return;
 
-        currentFarm.name = data.farm.name || currentFarm.name;
-        currentFarm.batch_name = data.farm.batch_name || currentFarm.batch_name;
+        currentFarm.name = data.farm.name || '';
+        currentFarm.batch_name = data.farm.batch_name || '';
         currentFarm.weaned_mode = data.farm.weaned_mode || 'calculated';
-        currentFarm.direct_weaned_per_batch = Number(data.farm.direct_weaned_per_batch) || 200;
+        currentFarm.direct_weaned_per_batch = Number(data.farm.direct_weaned_per_batch) || 0;
         currentFarm.buy_external_piglets = Boolean(data.farm.buy_external_piglets);
-        currentFarm.external_piglet_cost = Number(data.farm.external_piglet_cost) || 50;
-        currentFarm.params = { ...getDefaultParams(), ...(data.farm.params || {}) };
+        currentFarm.external_piglet_cost = Number(data.farm.external_piglet_cost) || 0;
+        currentFarm.params = { ...getBlankParams(), ...(data.farm.params || {}) };
 
         farmInputs = data.inputs.map((item, idx) => ({
           ...item,
@@ -1215,12 +1209,12 @@
       document.getElementById('farmNameInput').value = currentFarm.name || '';
       document.getElementById('batchNameInput').value = currentFarm.batch_name || '';
       document.getElementById('weanedModeSelect').value = currentFarm.weaned_mode || 'calculated';
-      document.getElementById('directWeanedInput').value = currentFarm.direct_weaned_per_batch ?? 200;
+      document.getElementById('directWeanedInput').value = currentFarm.direct_weaned_per_batch ?? 0;
       document.getElementById('buyExternalSelect').value = String(Boolean(currentFarm.buy_external_piglets));
-      document.getElementById('externalPigletInput').value = currentFarm.external_piglet_cost ?? 50;
+      document.getElementById('externalPigletInput').value = currentFarm.external_piglet_cost ?? 0;
       Object.keys(p).forEach(k => {
         const el = document.getElementById('p_' + k);
-        if (el) el.value = p[k];
+        if (el) el.value = p[k] ?? 0;
       });
       toggleDirectWeaned();
       toggleExternalPiglet();
@@ -1241,11 +1235,14 @@
       toggleDirectWeaned();
       currentFarm.weaned_mode = document.getElementById('weanedModeSelect').value;
       currentFarm.direct_weaned_per_batch = parseFloat(document.getElementById('directWeanedInput').value) || 0;
-      currentFarm.buy_external_piglets = document.getElementById('buyExternalSelect').value === 'true';
-      currentFarm.external_piglet_cost = parseFloat(document.getElementById('externalPigletInput').value) || 0;
+      if (userProfile.plan_tier === 'pro') {
+        currentFarm.buy_external_piglets = document.getElementById('buyExternalSelect').value === 'true';
+        currentFarm.external_piglet_cost = parseFloat(document.getElementById('externalPigletInput').value) || 0;
+      }
       Object.keys(currentFarm.params).forEach(k => {
         const el = document.getElementById('p_' + k);
-        if (el) currentFarm.params[k] = parseFloat(el.value) || 0;
+        if (!el || el.disabled) return;
+        currentFarm.params[k] = parseFloat(el.value) || 0;
       });
       toggleExternalPiglet();
       renderWeighingsTable();
@@ -1255,8 +1252,8 @@
 
     function updateFarmMeta() {
       if (!currentFarm) return;
-      currentFarm.name = document.getElementById('farmNameInput').value.trim() || 'Granja';
-      currentFarm.batch_name = document.getElementById('batchNameInput').value.trim() || 'Banda 01';
+      currentFarm.name = document.getElementById('farmNameInput').value.trim();
+      currentFarm.batch_name = document.getElementById('batchNameInput').value.trim();
       renderFarmSelector();
       setupContactLinks();
       scheduleSave();
@@ -1293,17 +1290,31 @@
     }
 
     function renderInputsTable() {
+      const isPro = userProfile.plan_tier === 'pro';
       const tbody = document.getElementById('inputsTableBody');
-      tbody.innerHTML = farmInputs.map((item, idx) => {
+      const visibleRows = farmInputs
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => isPro || normalizeStage(item.stage) === 'sitio1_desteto');
+
+      if (!visibleRows.length) {
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--muted);">Sin ítems registrados. Haz clic en "+ Agregar Ítem" para ingresar tus costos.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = visibleRows.map(({ item, idx }) => {
         const st = normalizeStage(item.stage);
         const statusVal = item.status || 'executed';
         const divVal = item.annual_pigs_divisor || 1;
+        const stageSelectHtml = isPro
+          ? `<select onchange="updateInputItem(${idx}, 'stage', this.value)">
+              <option value="sitio1_desteto" ${st === 'sitio1_desteto' ? 'selected' : ''}>Sitio 1</option>
+              <option value="sitio2_precebo" ${st === 'sitio2_precebo' ? 'selected' : ''}>Sitio 2</option>
+              <option value="sitio3_ceba" ${st === 'sitio3_ceba' ? 'selected' : ''}>Sitio 3</option>
+            </select>`
+          : `<select disabled><option value="sitio1_desteto" selected>Sitio 1</option></select>`;
+
         return `<tr>
-          <td><select onchange="updateInputItem(${idx}, 'stage', this.value)">
-            <option value="sitio1_desteto" ${st === 'sitio1_desteto' ? 'selected' : ''}>Sitio 1</option>
-            <option value="sitio2_precebo" ${st === 'sitio2_precebo' ? 'selected' : ''}>Sitio 2</option>
-            <option value="sitio3_ceba" ${st === 'sitio3_ceba' ? 'selected' : ''}>Sitio 3</option>
-          </select></td>
+          <td>${stageSelectHtml}</td>
           <td><select onchange="updateInputItem(${idx}, 'status', this.value)">
             <option value="executed" ${statusVal === 'executed' ? 'selected' : ''}>Ejecutado</option>
             <option value="planned" ${statusVal === 'planned' ? 'selected' : ''}>Pendiente</option>
@@ -1328,12 +1339,25 @@
 
     function addInputRow() {
       if (!currentFarm) return;
+      const isPro = userProfile.plan_tier === 'pro';
       farmInputs.push({
-        id: 'inp-' + Date.now(), farm_id: currentFarm.id, sort_order: farmInputs.length,
-        stage: 'sitio2_precebo', status: 'executed', category: 'alimento', name: 'Nuevo Insumo',
-        package_cost: 30, package_units: 1, units_used: 10, cost_basis: 'per_batch_stage',
-        annual_cost: 0, annual_pigs_divisor: 1
+        id: 'inp-' + Date.now(),
+        farm_id: currentFarm.id,
+        sort_order: farmInputs.length,
+        stage: 'sitio1_desteto',
+        status: 'executed',
+        category: 'alimento',
+        name: '',
+        package_cost: 0,
+        package_units: 1,
+        units_used: 0,
+        cost_basis: 'per_batch_stage',
+        annual_cost: 0,
+        annual_pigs_divisor: 1
       });
+      if (!isPro) {
+        farmInputs[farmInputs.length - 1].stage = 'sitio1_desteto';
+      }
       persistLocalData();
       renderInputsTable();
       recalculate();
@@ -1342,6 +1366,7 @@
     function updateInputItem(idx, field, val) {
       const item = farmInputs[idx];
       if (!item) return;
+      if (userProfile.plan_tier !== 'pro' && field === 'stage') return;
       item[field] = val;
       if (field === 'annual_cost' && (parseFloat(val) || 0) > 0) item.cost_basis = 'annual_diluted';
       renderInputsTable();
@@ -1386,8 +1411,7 @@
     }
 
     function renderWeighingsTable() {
-      if (!currentFarm) return;
-      const isPro = userProfile.plan_tier === 'pro';
+      if (!currentFarm || userProfile.plan_tier !== 'pro') return;
       const stats = computeWeighingStats();
       const hint = document.getElementById('weighSummaryHint');
       if (hint) {
@@ -1401,19 +1425,18 @@
         tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--muted);">Sin cortes registrados.</td></tr>`;
         return;
       }
-      const dis = isPro ? '' : 'disabled';
       tbody.innerHTML = stats.enriched.map((r, i) => `<tr>
-        <td><input type="text" value="${escapeHtml(r.period_label || '')}" ${dis} onchange="updateWeighingRow(${i}, 'period_label', this.value)" /></td>
-        <td><input type="date" value="${escapeHtml(r.weigh_date || '')}" ${dis} onchange="updateWeighingRow(${i}, 'weigh_date', this.value)" /></td>
-        <td class="num"><input type="number" step="0.1" value="${r.avg}" ${dis} onchange="updateWeighingRow(${i}, 'avg_weight_kg', parseFloat(this.value)||0)" /></td>
-        <td class="num"><input type="number" step="1" min="1" value="${r.heads}" ${dis} onchange="updateWeighingRow(${i}, 'head_count', Math.max(1, parseFloat(this.value)||1))" /></td>
+        <td><input type="text" value="${escapeHtml(r.period_label || '')}" onchange="updateWeighingRow(${i}, 'period_label', this.value)" /></td>
+        <td><input type="date" value="${escapeHtml(r.weigh_date || '')}" onchange="updateWeighingRow(${i}, 'weigh_date', this.value)" /></td>
+        <td class="num"><input type="number" step="0.1" value="${r.avg}" onchange="updateWeighingRow(${i}, 'avg_weight_kg', parseFloat(this.value)||0)" /></td>
+        <td class="num"><input type="number" step="1" min="1" value="${r.heads}" onchange="updateWeighingRow(${i}, 'head_count', Math.max(1, parseFloat(this.value)||1))" /></td>
         <td class="num">${r.batchKg.toFixed(1)}</td>
-        <td class="num"><input type="number" step="0.5" value="${r.feedKg}" ${dis} onchange="updateWeighingRow(${i}, 'feed_kg', Math.max(0, parseFloat(this.value)||0))" /></td>
-        <td class="num"><input type="number" step="1" min="0" value="${r.deaths}" ${dis} onchange="updateWeighingRow(${i}, 'deaths_period', Math.max(0, parseFloat(this.value)||0))" /></td>
+        <td class="num"><input type="number" step="0.5" value="${r.feedKg}" onchange="updateWeighingRow(${i}, 'feed_kg', Math.max(0, parseFloat(this.value)||0))" /></td>
+        <td class="num"><input type="number" step="1" min="0" value="${r.deaths}" onchange="updateWeighingRow(${i}, 'deaths_period', Math.max(0, parseFloat(this.value)||0))" /></td>
         <td class="num">${i === 0 ? '—' : (r.periodGainKg >= 0 ? '+' : '') + r.periodGainKg.toFixed(1)}</td>
         <td class="num">${r.periodCa !== null ? r.periodCa.toFixed(2) + ' : 1' : '—'}</td>
         <td class="num" style="font-weight:700; color:var(--primary);">${r.cumCa !== null ? r.cumCa.toFixed(2) + ' : 1' : '—'}</td>
-        <td>${isPro ? `<button class="btn-danger-text" onclick="deleteWeighingRow(${i})">✕</button>` : ''}</td>
+        <td><button class="btn-danger-text" onclick="deleteWeighingRow(${i})">✕</button></td>
       </tr>`).join('');
     }
 
@@ -1421,15 +1444,10 @@
       if (userProfile.plan_tier !== 'pro') return openUpgradeModal();
       if (!currentFarm) return;
       const n = farmWeighings.length + 1;
-      const prev = farmWeighings[farmWeighings.length - 1];
       farmWeighings.push({
         id: 'wgh-' + Date.now(), farm_id: currentFarm.id, sort_order: farmWeighings.length,
         period_label: n === 1 ? 'Entrada / Destete' : `Corte ${n - 1}`,
-        weigh_date: '',
-        avg_weight_kg: prev ? Number(((parseFloat(prev.avg_weight_kg) || 7.5) + 4.5).toFixed(1)) : (parseFloat(currentFarm.params?.peso_destete_kg) || 7.5),
-        head_count: prev ? Math.max(1, parseFloat(prev.head_count) || 200) : Math.max(1, parseFloat(currentFarm.direct_weaned_per_batch) || 200),
-        feed_kg: n === 1 ? 0 : 250,
-        deaths_period: 0
+        weigh_date: '', avg_weight_kg: 0, head_count: 0, feed_kg: 0, deaths_period: 0
       });
       renderWeighingsTable();
       recalculate();
@@ -1454,21 +1472,22 @@
 
     function getReportMetrics() {
       const p = currentFarm.params;
-      const gest = Math.max(1, p.gestacion_dias || 115);
-      const lact = Math.max(0, p.lactancia_dias || 28);
-      const idc = Math.max(0, p.idc_dias || 7);
-      const pha = 365 / (gest + lact + idc);
-      const dnp = Math.max(0, idc + (lact > 0 ? lact - 18 : 0));
+      const isPro = userProfile.plan_tier === 'pro';
+      const cicloDias = (p.gestacion_dias || 0) + (p.lactancia_dias || 0) + (p.idc_dias || 0);
+      const pha = cicloDias > 0 ? 365 / cicloDias : 0;
+      const dnp = Math.max(0, (p.idc_dias || 0) + ((p.lactancia_dias || 0) > 18 ? (p.lactancia_dias - 18) : 0));
 
-      const madres = Math.max(1, p.madres || 18);
+      const madres = Math.max(0, p.madres || 0);
       const survLact = Math.max(0, Math.min(1, 1 - (p.mortalidad_lactancia || 0) / 100));
       const weanedPigs = currentFarm.weaned_mode === 'direct'
-        ? Math.max(1, currentFarm.direct_weaned_per_batch || 1)
-        : Math.max(1, madres * (p.nacidos_vivos || 0) * survLact);
+        ? Math.max(0, currentFarm.direct_weaned_per_batch || 0)
+        : Math.max(0, madres * (p.nacidos_vivos || 0) * survLact);
       const destPorHembraAno = pha * (p.nacidos_vivos || 0) * survLact;
 
-      const vidaPartos = Math.max(1, p.vida_util_partos || 6);
-      const deprecSitio1 = (Math.max(0, (p.valor_cerda || 0) - ((p.peso_descarte_kg || 0) * (p.precio_descarte_kg || 0))) / vidaPartos) * madres;
+      const vidaPartos = Math.max(1, p.vida_util_partos || 1);
+      const deprecSitio1 = (p.vida_util_partos || 0) > 0
+        ? (Math.max(0, (p.valor_cerda || 0) - ((p.peso_descarte_kg || 0) * (p.precio_descarte_kg || 0))) / vidaPartos) * madres
+        : 0;
 
       const totals = {
         sitio1: { alimento: 0, sanidad: 0, genetica: 0, mano_obra_servicios: 0 },
@@ -1476,117 +1495,112 @@
         sitio3: { alimento: 0, sanidad: 0, genetica: 0, mano_obra_servicios: 0 }
       };
 
-      let postWeanSacks = 0, cashExec = 0, cashPlan = 0, varS2S3 = 0;
+      let postWeanSacks = 0, cashExecS1 = 0, cashPlanS1 = 0;
 
       farmInputs.forEach(item => {
         const sub = calcRowSubtotal(item);
         const cat = totals.sitio1[item.category] !== undefined ? item.category : 'alimento';
         const st = normalizeStage(item.stage);
-        if ((item.status || 'executed') === 'executed') cashExec += sub;
-        else cashPlan += sub;
-
-        if (st === 'sitio2_precebo' || st === 'sitio3_ceba') {
+        if (st === 'sitio1_desteto') {
+          totals.sitio1[cat] += sub;
+          if ((item.status || 'executed') === 'executed') cashExecS1 += sub;
+          else cashPlanS1 += sub;
+        } else if (isPro) {
           const bucket = st === 'sitio2_precebo' ? totals.sitio2 : totals.sitio3;
           bucket[cat] += sub;
           if (item.category === 'alimento' && item.cost_basis !== 'annual_diluted') postWeanSacks += parseFloat(item.units_used) || 0;
-          if (item.category === 'alimento' || item.category === 'sanidad') varS2S3 += sub;
-        } else {
-          totals.sitio1[cat] += sub;
         }
       });
 
       const otrosFactor = 1 + Math.max(0, p.otros_insumos_pct || 0) / 100;
       const totalSitio1 = (deprecSitio1 + Object.values(totals.sitio1).reduce((a, b) => a + b, 0)) * otrosFactor;
-      const costPerWeaned = totalSitio1 / weanedPigs;
+      const costPerWeaned = weanedPigs > 0 ? (totalSitio1 / weanedPigs) : 0;
 
-      const isExternalPiglet = Boolean(currentFarm.buy_external_piglets);
+      const isExternalPiglet = isPro && Boolean(currentFarm.buy_external_piglets);
       const pigletUnitCost = isExternalPiglet ? (currentFarm.external_piglet_cost || 0) : costPerWeaned;
       const pigletBatchCost = pigletUnitCost * weanedPigs;
 
-      const pigsAfterS2 = Math.max(1, weanedPigs * Math.max(0, Math.min(1, 1 - (p.mortalidad_sitio2_pct || 0) / 100)));
-      const deadS2 = Math.max(0, weanedPigs - pigsAfterS2);
-      const totalSitio2Stage = Object.values(totals.sitio2).reduce((a, b) => a + b, 0) * otrosFactor;
+      const pigsAfterS2 = isPro ? Math.max(0, weanedPigs * Math.max(0, Math.min(1, 1 - (p.mortalidad_sitio2_pct || 0) / 100))) : 0;
+      const deadS2 = isPro ? Math.max(0, weanedPigs - pigsAfterS2) : 0;
+      const totalSitio2Stage = isPro ? Object.values(totals.sitio2).reduce((a, b) => a + b, 0) * otrosFactor : 0;
       const accumCostEndS2 = pigletBatchCost + totalSitio2Stage;
-      const costPerPigEndS2 = accumCostEndS2 / pigsAfterS2;
+      const costPerPigEndS2 = pigsAfterS2 > 0 ? (accumCostEndS2 / pigsAfterS2) : 0;
 
-      const pigsSold = Math.max(1, pigsAfterS2 * Math.max(0, Math.min(1, 1 - (p.mortalidad_ceba_pct || 0) / 100)));
-      const deadS3 = Math.max(0, pigsAfterS2 - pigsSold);
+      const pigsSold = isPro ? Math.max(0, pigsAfterS2 * Math.max(0, Math.min(1, 1 - (p.mortalidad_ceba_pct || 0) / 100))) : 0;
+      const deadS3 = isPro ? Math.max(0, pigsAfterS2 - pigsSold) : 0;
       const deadTotalPostWean = deadS2 + deadS3;
-      const totalSitio3Stage = Object.values(totals.sitio3).reduce((a, b) => a + b, 0) * otrosFactor;
+      const totalSitio3Stage = isPro ? Object.values(totals.sitio3).reduce((a, b) => a + b, 0) * otrosFactor : 0;
       const totalBatchCost = accumCostEndS2 + totalSitio3Stage;
 
-      const costPerFinishedPig = totalBatchCost / pigsSold;
-      const exitWeight = Math.max(1, p.peso_salida_kg || 105);
-      const weanWeight = Math.max(0, Math.min(exitWeight - 1, p.peso_destete_kg || 7.5));
-      const costPerKgPie = costPerFinishedPig / exitWeight;
+      const costPerFinishedPig = pigsSold > 0 ? (totalBatchCost / pigsSold) : 0;
+      const exitWeight = Math.max(0, p.peso_salida_kg || 0);
+      const weanWeight = Math.max(0, p.peso_destete_kg || 0);
+      const costPerKgPie = exitWeight > 0 ? (costPerFinishedPig / exitWeight) : 0;
       const suggestedKgPiePrice = costPerKgPie * (1 + Math.max(0, p.margen_pie_pct || 0) / 100);
 
-      const weighStats = computeWeighingStats();
-      const totalKgGained = Math.max(1, (exitWeight - weanWeight) * pigsSold);
+      const weighStats = isPro ? computeWeighingStats() : { hasValidConversion: false, count: 0, totalFeedKg: 0, totalGainKg: 0, cumulativeCa: 0 };
+      const totalKgGained = Math.max(0, (exitWeight - weanWeight) * pigsSold);
       const feedKgUsed = (p.alimento_ceba_kg && p.alimento_ceba_kg > 0) ? p.alimento_ceba_kg : (postWeanSacks * 40);
       const hasWeighingConversion = weighStats.hasValidConversion;
-      const feedConversion = hasWeighingConversion ? weighStats.cumulativeCa : (feedKgUsed / totalKgGained);
-      const feedCostS2S3 = ((totals.sitio2.alimento || 0) + (totals.sitio3.alimento || 0)) * otrosFactor;
-      const feedCostPerKgGain = feedCostS2S3 / (hasWeighingConversion ? Math.max(1, weighStats.totalGainKg) : totalKgGained);
+      const feedConversion = hasWeighingConversion ? weighStats.cumulativeCa : (totalKgGained > 0 ? (feedKgUsed / totalKgGained) : 0);
+      const feedCostS2S3 = isPro ? (((totals.sitio2.alimento || 0) + (totals.sitio3.alimento || 0)) * otrosFactor) : 0;
+      const feedCostPerKgGain = (hasWeighingConversion ? weighStats.totalGainKg : totalKgGained) > 0
+        ? (feedCostS2S3 / (hasWeighingConversion ? weighStats.totalGainKg : totalKgGained))
+        : 0;
 
-      const totalWeeksS3 = Math.max(1, p.duracion_ceba_sem || 15);
-      const evalWeek = Math.max(1, Math.min(totalWeeksS3, p.semana_baja_eval || 12));
-      const s2Added = totalSitio2Stage / weanedPigs;
-      const s3Added = totalSitio3Stage / pigsAfterS2;
+      const totalWeeksS3 = Math.max(1, p.duracion_ceba_sem || 1);
+      const evalWeek = Math.max(0, Math.min(totalWeeksS3, p.semana_baja_eval || 0));
+      const s2Added = weanedPigs > 0 ? (totalSitio2Stage / weanedPigs) : 0;
+      const s3Added = pigsAfterS2 > 0 ? (totalSitio3Stage / pigsAfterS2) : 0;
       const lossAtS2Avg = pigletUnitCost + (s2Added * 0.65);
       const lossAtEvalWeek = pigletUnitCost + s2Added + (s3Added * (evalWeek / totalWeeksS3));
-      const burnedMortalityCapital = (deadS2 * lossAtS2Avg) + (deadS3 * (pigletUnitCost + s2Added + s3Added * 0.65));
+      const burnedMortalityCapital = isPro ? ((deadS2 * lossAtS2Avg) + (deadS3 * (pigletUnitCost + s2Added + s3Added * 0.65))) : 0;
 
-      const refPrice = parseFloat(p.precio_mercado_kg_pie) || 0;
+      const refPrice = isPro ? (parseFloat(p.precio_mercado_kg_pie) || 0) : 0;
       const marketDiffPerKg = refPrice > 0 ? (refPrice - costPerKgPie) : 0;
       const marketMarginPct = (refPrice > 0 && costPerKgPie > 0) ? ((marketDiffPerKg / costPerKgPie) * 100) : 0;
       const profitPerPigMarket = marketDiffPerKg * exitWeight;
       const profitBatchMarket = profitPerPigMarket * pigsSold;
 
-      const pigletCash = isExternalPiglet ? pigletBatchCost : Math.max(0, totalSitio1 - (deprecSitio1 * otrosFactor));
-      const workingCapitalTotal = pigletCash + totalSitio2Stage + totalSitio3Stage;
-      const cashExecuted = pigletCash + (cashExec * otrosFactor);
-      const cashRemainingToSale = Math.max(0, workingCapitalTotal - cashExecuted);
-      const varBatch = pigletCash + (varS2S3 * otrosFactor);
-      const revEst = refPrice > 0 ? (refPrice * exitWeight * pigsSold) : 0;
-      const contributionMarginBatch = revEst > 0 ? (revEst - varBatch) : 0;
-      const contributionMarginPerPig = pigsSold > 0 ? (contributionMarginBatch / pigsSold) : 0;
+      const cashRemainingS1 = Math.max(0, (cashPlanS1 * otrosFactor));
 
       const insights = [];
-      if (refPrice > 0) {
+      if (!isPro) {
         insights.push({
-          area: 'Mercado',
-          status: marketDiffPerKg >= 0 ? 'Ganando' : 'Perdiendo',
-          tone: marketDiffPerKg >= 0 ? 'ok' : 'alert',
-          msg: marketDiffPerKg >= 0
-            ? `Margen de +$${marketDiffPerKg.toFixed(2)}/kg (+$${profitPerPigMarket.toFixed(2)}/cerdo) sobre $${refPrice.toFixed(2)}/kg.`
-            : `Costo $${costPerKgPie.toFixed(2)}/kg supera ref. $${refPrice.toFixed(2)}/kg por $${Math.abs(marketDiffPerKg).toFixed(2)}/kg.`
+          area: 'Sitio 1 · Destete',
+          status: costPerWeaned > 0 ? `$${costPerWeaned.toFixed(2)}/lechón` : 'Sin datos',
+          tone: 'ok',
+          msg: `Destetados/banda: ${weanedPigs.toFixed(0)} | Costo total Sitio 1: $${totalSitio1.toFixed(2)}. Activa Plan Pro para Sitio 2 y Sitio 3.`
+        });
+      } else {
+        if (refPrice > 0) {
+          insights.push({
+            area: 'Mercado',
+            status: marketDiffPerKg >= 0 ? 'Ganando' : 'Perdiendo',
+            tone: marketDiffPerKg >= 0 ? 'ok' : 'alert',
+            msg: marketDiffPerKg >= 0
+              ? `Margen de +$${marketDiffPerKg.toFixed(2)}/kg (+$${profitPerPigMarket.toFixed(2)}/cerdo) sobre $${refPrice.toFixed(2)}/kg.`
+              : `Costo $${costPerKgPie.toFixed(2)}/kg supera ref. $${refPrice.toFixed(2)}/kg por $${Math.abs(marketDiffPerKg).toFixed(2)}/kg.`
+          });
+        }
+        insights.push({
+          area: 'Conversión S2–S3',
+          status: feedConversion > 0 && feedConversion <= 3.1 ? 'Eficiente' : 'Revisar',
+          tone: feedConversion > 0 && feedConversion <= 3.1 ? 'ok' : 'warn',
+          msg: `CA ${hasWeighingConversion ? 'real (cortes)' : 'estimada'}: ${feedConversion.toFixed(2)} : 1 | Alimento: $${feedCostPerKgGain.toFixed(2)}/kg ganado.`
         });
       }
-      insights.push({
-        area: 'Conversión S2–S3',
-        status: feedConversion <= 3.1 ? 'Eficiente' : 'Revisar',
-        tone: feedConversion <= 3.1 ? 'ok' : 'warn',
-        msg: `CA ${hasWeighingConversion ? 'real (cortes)' : 'estimada'}: ${feedConversion.toFixed(2)} : 1 | Alimento: $${feedCostPerKgGain.toFixed(2)}/kg ganado.`
-      });
-      insights.push({
-        area: 'Mortalidad y Caja',
-        status: `$${burnedMortalityCapital.toFixed(0)} en bajas`,
-        tone: deadTotalPostWean > 0 ? 'warn' : 'ok',
-        msg: `Baja sem. ${evalWeek}: $${lossAtEvalWeek.toFixed(2)}/cerdo. Caja pendiente: $${cashRemainingToSale.toFixed(0)}.`
-      });
 
       return {
-        pha, dnp, destPorHembraAno, weanedPigs, totalSitio1, costPerWeaned,
+        isPro, pha, dnp, destPorHembraAno, weanedPigs, totalSitio1, costPerWeaned,
         isExternalPiglet, pigletUnitCost, pigletBatchCost, pigsAfterS2, deadS2,
         totalSitio2Stage, costPerPigEndS2, pigsSold, deadS3, deadTotalPostWean,
         totalSitio3Stage, totalBatchCost, costPerFinishedPig, exitWeight,
         feedConversion, feedCostPerKgGain, hasWeighingConversion, weighingCount: weighStats.count,
         costPerKgPie, suggestedKgPiePrice, totalWeeksS3, evalWeek, lossAtS2Avg,
         lossAtEvalWeek, burnedMortalityCapital, refPrice, marketDiffPerKg,
-        marketMarginPct, profitPerPigMarket, profitBatchMarket, workingCapitalTotal,
-        cashExecuted, cashPlanned: cashPlan * otrosFactor, cashRemainingToSale,
-        contributionMarginBatch, contributionMarginPerPig, totals, deprecSitio1, insights
+        marketMarginPct, profitPerPigMarket, profitBatchMarket,
+        cashRemainingS1, totals, deprecSitio1, insights
       };
     }
 
@@ -1595,19 +1609,33 @@
       const m = getReportMetrics();
 
       document.getElementById('kpiDestetoCost').textContent = `$${m.costPerWeaned.toFixed(2)}`;
-      document.getElementById('kpiDestetoSub').textContent = `Sitio 2: $${m.costPerPigEndS2.toFixed(2)}/cerdo`;
-      document.getElementById('kpiKgPieCost').textContent = `$${m.costPerKgPie.toFixed(2)} / kg`;
-      document.getElementById('kpiKgPieSub').textContent = `Cerdo: $${m.costPerFinishedPig.toFixed(2)} | Sug.: $${m.suggestedKgPiePrice.toFixed(2)}/kg`;
-      document.getElementById('kpiCaValue').textContent = `${m.feedConversion.toFixed(2)} : 1`;
-      document.getElementById('kpiCaSub').textContent = m.hasWeighingConversion
-        ? `Cortes (${m.weighingCount}) · $${m.feedCostPerKgGain.toFixed(2)}/kg`
-        : `Alim/kg ganado: $${m.feedCostPerKgGain.toFixed(2)}/kg`;
+      document.getElementById('kpiDestetoSub').textContent = m.isPro
+        ? `Sitio 2: $${m.costPerPigEndS2.toFixed(2)}/cerdo`
+        : `Destetados: ${m.weanedPigs.toFixed(0)} | Total S1: $${m.totalSitio1.toFixed(2)}`;
+
+      document.getElementById('kpiKgPieCost').textContent = m.isPro ? `$${m.costPerKgPie.toFixed(2)} / kg` : 'Bloqueado (Pro)';
+      document.getElementById('kpiKgPieSub').textContent = m.isPro
+        ? `Cerdo: $${m.costPerFinishedPig.toFixed(2)} | Sug.: $${m.suggestedKgPiePrice.toFixed(2)}/kg`
+        : 'Sitio 3 disponible en Plan Pro';
+
+      document.getElementById('kpiCaValue').textContent = m.isPro ? `${m.feedConversion.toFixed(2)} : 1` : 'Bloqueado (Pro)';
+      document.getElementById('kpiCaSub').textContent = m.isPro
+        ? `Alim/kg ganado: $${m.feedCostPerKgGain.toFixed(2)}/kg`
+        : 'Conversión S2–S3 en Plan Pro';
 
       const mCard = document.getElementById('kpiMarketCard');
       const mLbl = document.getElementById('kpiMarketLabel');
       const mVal = document.getElementById('kpiMarketValue');
       const mSub = document.getElementById('kpiMarketSub');
-      if (m.refPrice > 0) {
+
+      if (!m.isPro) {
+        mLbl.textContent = 'Margen Sugerido Desteto';
+        const destSug = m.costPerWeaned * (1 + Math.max(0, (currentFarm.params.margen_desteto_pct || 0) / 100));
+        mVal.textContent = `$${destSug.toFixed(2)} / lechón`;
+        mVal.style.color = 'var(--text)';
+        mCard.style.borderLeftColor = 'var(--accent)';
+        mSub.textContent = 'Mercado kg pie en Plan Pro';
+      } else if (m.refPrice > 0) {
         const pos = m.marketDiffPerKg >= 0;
         mLbl.textContent = pos ? 'Ganando vs. Mercado' : 'Perdiendo vs. Mercado';
         mVal.textContent = `${pos ? '+' : '-'}$${Math.abs(m.marketDiffPerKg).toFixed(2)} / kg`;
@@ -1622,24 +1650,29 @@
         mSub.textContent = 'Define ref. en pestaña 2';
       }
 
-      const ownHint = document.getElementById('ownPigletHint');
-      if (ownHint) ownHint.textContent = `Sitio 1: $${m.costPerWeaned.toFixed(2)} / lechón`;
-      toggleExternalPiglet();
-
       document.getElementById('stripRepro').textContent = `${m.pha.toFixed(2)} P.H.A. | DNP: ${m.dnp.toFixed(1)} d | Dest/H/Año: ${m.destPorHembraAno.toFixed(1)}`;
-      document.getElementById('stripMortalityLoss').textContent = `${m.deadTotalPostWean.toFixed(1)} bajas → $${m.burnedMortalityCapital.toFixed(2)} (Sem. ${m.evalWeek}: $${m.lossAtEvalWeek.toFixed(2)}/c)`;
-      document.getElementById('stripCashRemaining').textContent = `$${m.cashRemainingToSale.toFixed(0)} por cubrir | Margen: $${m.contributionMarginPerPig.toFixed(2)}/cerdo`;
+      document.getElementById('stripMortalityLoss').textContent = m.isPro
+        ? `${m.deadTotalPostWean.toFixed(1)} bajas → $${m.burnedMortalityCapital.toFixed(2)} (Sem. ${m.evalWeek}: $${m.lossAtEvalWeek.toFixed(2)}/c)`
+        : `Lactancia: ${(currentFarm.params.mortalidad_lactancia || 0).toFixed(1)}% · S2/S3 en Plan Pro`;
+      document.getElementById('stripCashRemaining').textContent = m.isPro
+        ? `Pendiente S1: $${m.cashRemainingS1.toFixed(0)} | Costo S1: $${m.totalSitio1.toFixed(0)}`
+        : `Pendiente S1: $${m.cashRemainingS1.toFixed(0)} | Costo S1: $${m.totalSitio1.toFixed(2)}`;
 
-      document.getElementById('mortWeekTitle').textContent = m.evalWeek;
-      document.getElementById('mortWeekLabel').textContent = m.evalWeek;
-      document.getElementById('mortWeanCost').textContent = `$${m.pigletUnitCost.toFixed(2)} / cerdo`;
-      document.getElementById('mortWeanDetail').textContent = m.isExternalPiglet ? 'Compra externa.' : 'Costo Sitio 1.';
-      document.getElementById('mortS2Cost').textContent = `$${m.lossAtS2Avg.toFixed(2)} / cerdo`;
-      document.getElementById('mortS2Detail').textContent = 'Desteto + precebo.';
-      document.getElementById('mortWeekCost').textContent = `$${m.lossAtEvalWeek.toFixed(2)} / cerdo`;
-      document.getElementById('mortWeekDetail').textContent = `Avance ${m.evalWeek}/${m.totalWeeksS3} sem. en ceba.`;
-      document.getElementById('mortTotalBurned').textContent = `$${m.burnedMortalityCapital.toFixed(2)}`;
-      document.getElementById('mortTotalDetail').textContent = `${m.deadS2.toFixed(1)} bajas S2 · ${m.deadS3.toFixed(1)} bajas S3.`;
+      if (m.isPro) {
+        const ownHint = document.getElementById('ownPigletHint');
+        if (ownHint) ownHint.textContent = `Sitio 1: $${m.costPerWeaned.toFixed(2)} / lechón`;
+        toggleExternalPiglet();
+        document.getElementById('mortWeekTitle').textContent = m.evalWeek;
+        document.getElementById('mortWeekLabel').textContent = m.evalWeek;
+        document.getElementById('mortWeanCost').textContent = `$${m.pigletUnitCost.toFixed(2)} / cerdo`;
+        document.getElementById('mortWeanDetail').textContent = m.isExternalPiglet ? 'Compra externa.' : 'Costo Sitio 1.';
+        document.getElementById('mortS2Cost').textContent = `$${m.lossAtS2Avg.toFixed(2)} / cerdo`;
+        document.getElementById('mortS2Detail').textContent = 'Desteto + precebo.';
+        document.getElementById('mortWeekCost').textContent = `$${m.lossAtEvalWeek.toFixed(2)} / cerdo`;
+        document.getElementById('mortWeekDetail').textContent = `Avance ${m.evalWeek}/${m.totalWeeksS3} sem. en ceba.`;
+        document.getElementById('mortTotalBurned').textContent = `$${m.burnedMortalityCapital.toFixed(2)}`;
+        document.getElementById('mortTotalDetail').textContent = `${m.deadS2.toFixed(1)} bajas S2 · ${m.deadS3.toFixed(1)} bajas S3.`;
+      }
 
       updateSummaryAndChart(m.totals, m.deprecSitio1, m);
       document.getElementById('diagnosisCards').innerHTML = m.insights.map(ins => `
@@ -1647,7 +1680,8 @@
           <div class="diag-top"><span class="diag-area">${escapeHtml(ins.area)}</span><span class="diag-pill">${escapeHtml(ins.status)}</span></div>
           <p class="diag-msg">${escapeHtml(ins.msg)}</p>
         </div>`).join('');
-      renderSensitivitySim();
+
+      if (m.isPro) renderSensitivitySim();
     }
 
     function updateSummaryAndChart(totals, deprecSitio1, m) {
@@ -1655,19 +1689,18 @@
       const vals = [], lbls = [];
       const rows = map.map(([k, l]) => {
         const s1 = totals.sitio1[k] + (k === 'genetica' ? deprecSitio1 : 0);
-        const s2 = totals.sitio2[k], s3 = totals.sitio3[k], tot = s1 + s2 + s3;
-        lbls.push(l); vals.push(Number(tot.toFixed(2)));
-        return `<tr><td>${l}</td><td class="num">$${s1.toFixed(2)}</td><td class="num">$${s2.toFixed(2)}</td><td class="num">$${s3.toFixed(2)}</td><td class="num" style="font-weight:700;">$${tot.toFixed(2)}</td></tr>`;
+        const s2 = m.isPro ? totals.sitio2[k] : 0;
+        const s3 = m.isPro ? totals.sitio3[k] : 0;
+        const tot = m.isPro ? (s1 + s2 + s3) : s1;
+        lbls.push(l);
+        vals.push(Number(tot.toFixed(2)));
+        const proCols = m.isPro
+          ? `<td class="num">$${s2.toFixed(2)}</td><td class="num">$${s3.toFixed(2)}</td>`
+          : '';
+        return `<tr><td>${l}</td><td class="num">$${s1.toFixed(2)}</td>${proCols}<td class="num" style="font-weight:700;">$${tot.toFixed(2)}</td></tr>`;
       }).join('');
 
-      const pigRow = `<tr style="background:#f8fafc;">
-        <td><strong>Lechón Entrante S2 (${Math.round(m.weanedPigs)})</strong></td>
-        <td class="num">${m.isExternalPiglet ? '—' : '$' + m.pigletBatchCost.toFixed(2)}</td>
-        <td class="num">$${m.pigletBatchCost.toFixed(2)}</td>
-        <td class="num">—</td>
-        <td class="num" style="font-weight:700;">$${m.pigletBatchCost.toFixed(2)}</td>
-      </tr>`;
-      document.getElementById('summaryTableBody').innerHTML = rows + pigRow;
+      document.getElementById('summaryTableBody').innerHTML = rows;
 
       const canvas = document.getElementById('costChart');
       if (!canvas || typeof Chart === 'undefined') return;
@@ -1680,12 +1713,8 @@
     }
 
     function renderSensitivitySim() {
-      if (!currentFarm) return;
+      if (!currentFarm || userProfile.plan_tier !== 'pro') return;
       const base = getReportMetrics();
-      const isPro = userProfile.plan_tier === 'pro';
-      document.getElementById('simProLock')?.classList.toggle('hidden', isPro);
-      document.querySelectorAll('#simBoxWrap input').forEach(i => { i.disabled = !isPro; });
-
       const fDelta = parseFloat(document.getElementById('sim_feed_delta_pct')?.value) || 0;
       const mDelta = parseFloat(document.getElementById('sim_mort_s3_delta_pts')?.value) || 0;
       const price = parseFloat(document.getElementById('sim_sale_price_kg')?.value) || 0;
@@ -1694,12 +1723,12 @@
       const fMult = Math.max(0, 1 + fDelta / 100);
 
       const s1Sim = (((base.totals.sitio1.alimento || 0) * fMult) + (base.totals.sitio1.sanidad || 0) + (base.totals.sitio1.genetica || 0) + (base.totals.sitio1.mano_obra_servicios || 0) + base.deprecSitio1) * otros;
-      const weanSim = base.isExternalPiglet ? base.pigletUnitCost : (s1Sim / base.weanedPigs);
+      const weanSim = base.isExternalPiglet ? base.pigletUnitCost : (base.weanedPigs > 0 ? (s1Sim / base.weanedPigs) : 0);
       const s2Sim = (((base.totals.sitio2.alimento || 0) * fMult) + (base.totals.sitio2.sanidad || 0) + (base.totals.sitio2.genetica || 0) + (base.totals.sitio2.mano_obra_servicios || 0)) * otros;
       const s3Sim = (((base.totals.sitio3.alimento || 0) * fMult) + (base.totals.sitio3.sanidad || 0) + (base.totals.sitio3.genetica || 0) + (base.totals.sitio3.mano_obra_servicios || 0)) * otros;
 
       const pigsSim = Math.max(1, base.pigsAfterS2 * (1 - Math.max(0, Math.min(95, (p.mortalidad_ceba_pct || 0) + mDelta)) / 100));
-      const beKg = (((weanSim * base.weanedPigs) + s2Sim + s3Sim) / pigsSim) / base.exitWeight;
+      const beKg = base.exitWeight > 0 ? ((((weanSim * base.weanedPigs) + s2Sim + s3Sim) / pigsSim) / base.exitWeight) : 0;
       const pPig = price > 0 ? ((price - beKg) * base.exitWeight) : 0;
       const pBatch = pPig * pigsSim;
       const diff = pBatch - base.profitBatchMarket;
@@ -1718,15 +1747,20 @@
       const map = [['alimento', 'Alimentos'], ['sanidad', 'Sanidad'], ['genetica', 'Genética'], ['mano_obra_servicios', 'MO / Servicios']];
       const rows = map.map(([k, l]) => {
         const s1 = m.totals.sitio1[k] + (k === 'genetica' ? m.deprecSitio1 : 0);
-        const s2 = m.totals.sitio2[k], s3 = m.totals.sitio3[k];
-        return `<tr><td>${l}</td><td style="text-align:right;">$${s1.toFixed(2)}</td><td style="text-align:right;">$${s2.toFixed(2)}</td><td style="text-align:right;">$${s3.toFixed(2)}</td><td style="text-align:right;font-weight:700;">$${(s1 + s2 + s3).toFixed(2)}</td></tr>`;
+        const s2 = m.isPro ? m.totals.sitio2[k] : 0;
+        const s3 = m.isPro ? m.totals.sitio3[k] : 0;
+        const tot = m.isPro ? (s1 + s2 + s3) : s1;
+        const proCols = m.isPro ? `<td style="text-align:right;">$${s2.toFixed(2)}</td><td style="text-align:right;">$${s3.toFixed(2)}</td>` : '';
+        return `<tr><td>${l}</td><td style="text-align:right;">$${s1.toFixed(2)}</td>${proCols}<td style="text-align:right;font-weight:700;">$${tot.toFixed(2)}</td></tr>`;
       }).join('');
-      const detail = farmInputs.map(i => `<tr><td>${escapeHtml(normalizeStage(i.stage))}</td><td>${escapeHtml(i.category)}</td><td>${escapeHtml(i.name)}</td><td style="text-align:right;">$${calcRowSubtotal(i).toFixed(2)}</td></tr>`).join('');
+      const filteredInputs = farmInputs.filter(i => m.isPro || normalizeStage(i.stage) === 'sitio1_desteto');
+      const detail = filteredInputs.map(i => `<tr><td>${escapeHtml(normalizeStage(i.stage))}</td><td>${escapeHtml(i.category)}</td><td>${escapeHtml(i.name)}</td><td style="text-align:right;">$${calcRowSubtotal(i).toFixed(2)}</td></tr>`).join('');
+      const proHeaders = m.isPro ? '<th style="text-align:right;">Sitio 2</th><th style="text-align:right;">Sitio 3</th>' : '';
       return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Reporte</title>
       <style>body{font-family:sans-serif;margin:20px;color:#1e293b}h1{color:#14532d;font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px}th{background:#dcfce7;color:#14532d;padding:6px;border:1px solid #cbd5e1;text-align:left}td{padding:5px 6px;border:1px solid #e2e8f0}</style></head><body>
-      <h1>${escapeHtml(currentFarm.name)} — ${escapeHtml(currentFarm.batch_name || 'Banda 01')}</h1>
-      <p style="font-size:12px;margin-bottom:12px;">Desteto: <strong>$${m.costPerWeaned.toFixed(2)}</strong> | Costo kg pie: <strong>$${m.costPerKgPie.toFixed(2)}/kg</strong> | CA: <strong>${m.feedConversion.toFixed(2)}:1</strong> | Bajas S2+S3: <strong>$${m.burnedMortalityCapital.toFixed(2)}</strong></p>
-      <table><thead><tr><th>Rubro</th><th style="text-align:right;">Sitio 1</th><th style="text-align:right;">Sitio 2</th><th style="text-align:right;">Sitio 3</th><th style="text-align:right;">Total</th></tr></thead><tbody>${rows}</tbody></table>
+      <h1>${escapeHtml(currentFarm.name || 'Granja')} — ${escapeHtml(currentFarm.batch_name || 'Banda')}</h1>
+      <p style="font-size:12px;margin-bottom:12px;">Desteto: <strong>$${m.costPerWeaned.toFixed(2)}</strong> | Total Sitio 1: <strong>$${m.totalSitio1.toFixed(2)}</strong></p>
+      <table><thead><tr><th>Rubro</th><th style="text-align:right;">Sitio 1</th>${proHeaders}<th style="text-align:right;">Total</th></tr></thead><tbody>${rows}</tbody></table>
       <table><thead><tr><th>Etapa</th><th>Rubro</th><th>Concepto</th><th style="text-align:right;">Subtotal</th></tr></thead><tbody>${detail}</tbody></table>
       </body></html>`;
     }
@@ -1745,18 +1779,13 @@
       const blob = new Blob(['\ufeff' + buildReportHTML(getReportMetrics())], { type: 'application/vnd.ms-excel;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `reporte_${(currentFarm.name || 'granja').toLowerCase().replace(/\s+/g, '_')}.xls`;
+      a.download = `reporte_${((currentFarm.name || 'granja').toLowerCase().replace(/\s+/g, '_')) || 'granja'}.xls`;
       a.click();
     }
 
     const escapeHtml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
     document.addEventListener('DOMContentLoaded', () => {
-      const savedProducer = localStorage.getItem(STORAGE_PRODUCER_KEY);
-      if (savedProducer) {
-        const inp = document.getElementById('producerNameInput');
-        if (inp) inp.value = savedProducer;
-      }
       setupContactLinks();
     });
   </script>
