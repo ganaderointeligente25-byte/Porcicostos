@@ -258,7 +258,26 @@
       gap: 0.5rem;
     }
 
-    .divider { border: none; border-top: 1px solid var(--border); margin: 1.1rem 0; }
+    .cost-block-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .cost-block-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .cost-block-title.fixed {
+      color: #92400e;
+    }
+
+    .divider { border: none; border-top: 1px solid var(--border); margin: 1.25rem 0; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.1rem; }
 
@@ -327,6 +346,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     th, td { padding: 0.5rem 0.45rem; border-bottom: 1px solid var(--border); text-align: left; }
     th { background: var(--primary-light); font-weight: 700; color: var(--primary); font-size: 0.76rem; }
+    th.fixed-th { background: #fef3c7; color: #92400e; }
     td input, td select { padding: 0.3rem 0.45rem; font-size: 0.82rem; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
 
@@ -379,7 +399,7 @@
 </head>
 <body>
 
-  <!-- PANTALLA DE INICIO LOCAL-FIRST (SIN BLOQUEOS DE RED) -->
+  <!-- PANTALLA DE INICIO LOCAL-FIRST -->
   <div id="authSection" class="auth-container">
     <img src="./logo.png" alt="Ganadero Inteligente" style="height: 64px; width: auto; margin: 0 auto 8px; display: block; object-fit: contain;" onerror="this.style.display='none'" />
     <div class="auth-tag">Ganadero Inteligente</div>
@@ -425,7 +445,7 @@
           <h2 style="font-size: 1.05rem; line-height: 1.15;">PorciCostos Pro</h2>
           <small style="color: var(--primary-light); font-size: 0.74rem;">Ganadero Inteligente · Modo Finca</small>
         </div>
-        <span id="planBadge" class="badge badge-free">Plan Gratis</span>
+        <span id="planBadge" class="badge badge-free">Plan Gratis · Solo Sitio 1</span>
         <span id="saveStatus" class="save-status">Guardado en equipo ✓</span>
       </div>
       <div class="header-actions">
@@ -467,22 +487,22 @@
         <div class="kpi-card">
           <div class="kpi-label">Sitio 1 · Lechón Desteto</div>
           <div class="kpi-value" id="kpiDestetoCost">$0.00</div>
-          <div class="kpi-sub" id="kpiDestetoSub">Sitio 2: bloqueado en Plan Gratis</div>
+          <div class="kpi-sub" id="kpiDestetoSub">Destetados: 0 | Total S1: $0.00</div>
         </div>
         <div class="kpi-card accent">
           <div class="kpi-label">Sitio 3 · Costo Kg en Pie</div>
-          <div class="kpi-value" id="kpiKgPieCost">$0.00 / kg</div>
-          <div class="kpi-sub" id="kpiKgPieSub">Exclusivo Plan Pro (Sitio 3)</div>
+          <div class="kpi-value" id="kpiKgPieCost">Bloqueado (Pro)</div>
+          <div class="kpi-sub" id="kpiKgPieSub">Sitio 3 disponible en Plan Pro</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Conversión (S2–S3)</div>
-          <div class="kpi-value" id="kpiCaValue">0.00 : 1</div>
-          <div class="kpi-sub" id="kpiCaSub">Exclusivo Plan Pro (S2–S3)</div>
+          <div class="kpi-value" id="kpiCaValue">Bloqueado (Pro)</div>
+          <div class="kpi-sub" id="kpiCaSub">Conversión S2–S3 en Plan Pro</div>
         </div>
         <div class="kpi-card accent" id="kpiMarketCard">
-          <div class="kpi-label" id="kpiMarketLabel">Resultado vs. Mercado</div>
-          <div class="kpi-value" id="kpiMarketValue">$0.00 / kg</div>
-          <div class="kpi-sub" id="kpiMarketSub">Exclusivo Plan Pro</div>
+          <div class="kpi-label" id="kpiMarketLabel">Margen Sugerido Desteto</div>
+          <div class="kpi-value" id="kpiMarketValue">$0.00 / lechón</div>
+          <div class="kpi-sub" id="kpiMarketSub">Mercado kg pie en Plan Pro</div>
         </div>
       </div>
 
@@ -494,11 +514,11 @@
         </div>
         <div class="strip-item">
           <strong>Mortalidad Acumulada</strong>
-          <span id="stripMortalityLoss">0 bajas → $0.00 perdidos (Sem. 0: $0.00/cerdo)</span>
+          <span id="stripMortalityLoss">Lactancia: 0.0% · S2/S3 en Plan Pro</span>
         </div>
         <div class="strip-item">
           <strong>Caja y Contribución</strong>
-          <span id="stripCashRemaining">$0 por cubrir | Margen: $0.00/cerdo</span>
+          <span id="stripCashRemaining">Pendiente S1: $0 | Costo S1: $0.00</span>
         </div>
       </div>
 
@@ -705,14 +725,22 @@
         </div>
       </div>
 
-      <!-- TAB 3: INVENTARIO -->
+      <!-- TAB 3: INVENTARIO SEPARADO EN VARIABLES Y FIJOS/MO -->
       <div id="tab-insumos" class="panel hidden">
         <h3>
-          <span id="inputsTitleText">Insumos y Mano de Obra (Sitio 1)</span>
-          <button class="btn-primary btn-sm" onclick="addInputRow()">+ Agregar Ítem</button>
+          <span id="inputsTitleText">Costos Variables, Fijos y Mano de Obra (Sitio 1)</span>
         </h3>
-        <div id="inputsFreeNote" class="hint hidden" style="margin-bottom:0.75rem;">
+        <div id="inputsFreeNote" class="hint hidden" style="margin-bottom:0.85rem;">
           En Plan Gratis registras los costos de <strong>Sitio 1</strong>. Activa el <strong>Plan Pro</strong> para cargar costos de Sitio 2 y Sitio 3.
+        </div>
+
+        <!-- BLOQUE A: COSTOS VARIABLES (ALIMENTO, SANIDAD, GENÉTICA) -->
+        <div class="cost-block-header">
+          <div>
+            <div class="cost-block-title">A. Costos Variables por Banda (Alimento, Sanidad y Genética)</div>
+            <small class="hint">Fórmula: (Costo Envase ÷ Unidades o Dosis por Envase) × Cantidad Usada en la Banda.</small>
+          </div>
+          <button type="button" class="btn-primary btn-sm" onclick="addVariableRow()">+ Agregar Insumo Variable</button>
         </div>
         <div class="table-wrap">
           <table>
@@ -721,17 +749,42 @@
                 <th>Etapa</th>
                 <th>Estado</th>
                 <th>Rubro</th>
-                <th>Concepto</th>
-                <th class="num">Envase ($)</th>
-                <th class="num">Und/Env.</th>
-                <th class="num">Uso</th>
-                <th class="num">MO Anual ($)</th>
-                <th class="num">Divisor</th>
+                <th>Concepto (Ej. Gestación, Micoplasma)</th>
+                <th class="num">Costo Envase ($)</th>
+                <th class="num">Dosis / Und. Envase</th>
+                <th class="num">Cant. Usada Banda</th>
                 <th class="num">Subtotal ($)</th>
                 <th></th>
               </tr>
             </thead>
-            <tbody id="inputsTableBody"></tbody>
+            <tbody id="variableInputsTableBody"></tbody>
+          </table>
+        </div>
+
+        <hr class="divider" />
+
+        <!-- BLOQUE B: COSTOS FIJOS Y MANO DE OBRA -->
+        <div class="cost-block-header">
+          <div>
+            <div class="cost-block-title fixed">B. Costos Fijos y Mano de Obra (Sueldos, Electricidad, Mantenimiento)</div>
+            <small class="hint">Fórmula: Gasto Anual ($) ÷ Bandas o Lotes al Año (Ej. $7,200/año ÷ 12 bandas = $600 por banda).</small>
+          </div>
+          <button type="button" class="btn-pro btn-sm" onclick="addFixedRow()">+ Agregar Mano de Obra / Fijo</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="fixed-th">Etapa</th>
+                <th class="fixed-th">Estado</th>
+                <th class="fixed-th">Concepto (Ej. 2 Operarios, Luz, Agua)</th>
+                <th class="num fixed-th">Gasto Anual ($)</th>
+                <th class="num fixed-th">Bandas / Año (Divisor)</th>
+                <th class="num fixed-th">Costo por Banda ($)</th>
+                <th class="fixed-th"></th>
+              </tr>
+            </thead>
+            <tbody id="fixedInputsTableBody"></tbody>
           </table>
         </div>
       </div>
@@ -832,7 +885,7 @@
     </div>
   </div>
 
-  <!-- MODAL ACTIVACIÓN PLAN PRO (SIN CONEXIÓN EXTERNA) -->
+  <!-- MODAL ACTIVACIÓN PLAN PRO -->
   <div id="upgradeModal" class="modal-backdrop hidden">
     <div class="modal">
       <h3 style="margin-bottom:0.35rem; color:var(--accent);">Activar PorciCostos Pro ($12/mes)</h3>
@@ -876,7 +929,7 @@
     const CALDERA_WHATSAPP_NUMBER = '584140000000';
     const CALDERA_PHONE_NUMBER = '+584140000000';
 
-    const STORAGE_DATA_KEY = 'porcicostos_local_v3';
+    const STORAGE_DATA_KEY = 'porcicostos_local_v4';
     const STORAGE_PRO_KEY = 'porcicostos_pro_unlocked';
     const STORAGE_PRODUCER_KEY = 'porcicostos_producer_name';
 
@@ -943,7 +996,7 @@
       userProfile = { plan_tier: 'pro', subscription_status: 'active' };
       closeModal('upgradeModal');
       showApp();
-      renderInputsTable();
+      renderInputsTables();
       renderWeighingsTable();
       recalculate();
     }
@@ -965,7 +1018,6 @@
       document.getElementById('authSection').classList.remove('hidden');
     }
 
-    // Formato virgen: todos los parámetros numéricos en 0 para que el productor ingrese los suyos
     function getBlankParams() {
       return {
         madres: 0, gestacion_dias: 0, lactancia_dias: 0, idc_dias: 0,
@@ -980,9 +1032,9 @@
     }
 
     function enterAppLocal(forcePro) {
-      // Limpia cualquier dato antiguo de pruebas/demo para iniciar con formato virgen
       localStorage.removeItem('porci_demo_data');
       localStorage.removeItem('porcicostos_local_v2');
+      localStorage.removeItem('porcicostos_local_v3');
 
       const producerVal = document.getElementById('producerNameInput')?.value.trim() || '';
       if (producerVal) {
@@ -991,7 +1043,11 @@
         localStorage.removeItem(STORAGE_PRODUCER_KEY);
       }
 
-      const unlocked = forcePro || localStorage.getItem(STORAGE_PRO_KEY) === 'true';
+      if (!forcePro) {
+        localStorage.removeItem(STORAGE_PRO_KEY);
+      }
+
+      const unlocked = Boolean(forcePro);
       userProfile = unlocked
         ? { plan_tier: 'pro', subscription_status: 'active' }
         : { plan_tier: 'free', subscription_status: 'inactive' };
@@ -1031,13 +1087,12 @@
 
       document.getElementById('upgradeBtn').classList.toggle('hidden', isPro);
 
-      // Bloqueo estricto de Sitio 2 y Sitio 3 en Plan Gratis
       document.getElementById('cebaProLock').classList.toggle('hidden', isPro);
       document.getElementById('cebaContentWrap').classList.toggle('hidden', !isPro);
       document.getElementById('inputsFreeNote').classList.toggle('hidden', isPro);
       document.getElementById('inputsTitleText').textContent = isPro
-        ? 'Insumos y Mano de Obra por Etapa'
-        : 'Insumos y Mano de Obra (Sitio 1)';
+        ? 'Costos Variables, Fijos y Mano de Obra por Etapa'
+        : 'Costos Variables, Fijos y Mano de Obra (Sitio 1)';
 
       document.getElementById('summaryProNotice').classList.toggle('hidden', isPro);
       document.getElementById('summaryTitleText').textContent = isPro
@@ -1076,7 +1131,7 @@
 
       setupContactLinks();
       populateForm();
-      renderInputsTable();
+      renderInputsTables();
       renderWeighingsTable();
       recalculate();
     }
@@ -1185,7 +1240,7 @@
 
         renderFarmSelector();
         populateForm();
-        renderInputsTable();
+        renderInputsTables();
         renderWeighingsTable();
         recalculate();
         flushSave();
@@ -1281,65 +1336,98 @@
       document.getElementById('saveStatus').textContent = 'Guardado en equipo ✓';
     }
 
-    function calcRowSubtotal(item) {
-      const ann = parseFloat(item.annual_cost) || 0;
-      if (item.cost_basis === 'annual_diluted' || (item.category === 'mano_obra_servicios' && ann > 0)) {
-        return ann / Math.max(1, parseFloat(item.annual_pigs_divisor) || 1);
-      }
-      return ((parseFloat(item.package_cost) || 0) / Math.max(1, parseFloat(item.package_units) || 1)) * (parseFloat(item.units_used) || 0);
+    function isFixedItem(item) {
+      return item.cost_basis === 'annual_diluted' || item.category === 'mano_obra_servicios';
     }
 
-    function renderInputsTable() {
+    function calcRowSubtotal(item) {
+      if (isFixedItem(item)) {
+        const ann = parseFloat(item.annual_cost) || 0;
+        const div = Math.max(1, parseFloat(item.annual_pigs_divisor) || 1);
+        return ann / div;
+      }
+      const pkgCost = parseFloat(item.package_cost) || 0;
+      const pkgUnits = Math.max(1, parseFloat(item.package_units) || 1);
+      const used = parseFloat(item.units_used) || 0;
+      return (pkgCost / pkgUnits) * used;
+    }
+
+    function buildStageSelect(idx, st, isPro) {
+      if (!isPro) {
+        return `<select disabled><option value="sitio1_desteto" selected>Sitio 1</option></select>`;
+      }
+      return `<select onchange="updateInputItem(${idx}, 'stage', this.value)">
+        <option value="sitio1_desteto" ${st === 'sitio1_desteto' ? 'selected' : ''}>Sitio 1</option>
+        <option value="sitio2_precebo" ${st === 'sitio2_precebo' ? 'selected' : ''}>Sitio 2</option>
+        <option value="sitio3_ceba" ${st === 'sitio3_ceba' ? 'selected' : ''}>Sitio 3</option>
+      </select>`;
+    }
+
+    function renderInputsTables() {
       const isPro = userProfile.plan_tier === 'pro';
-      const tbody = document.getElementById('inputsTableBody');
-      const visibleRows = farmInputs
+      const varBody = document.getElementById('variableInputsTableBody');
+      const fixBody = document.getElementById('fixedInputsTableBody');
+
+      const visibleWithIdx = farmInputs
         .map((item, idx) => ({ item, idx }))
         .filter(({ item }) => isPro || normalizeStage(item.stage) === 'sitio1_desteto');
 
-      if (!visibleRows.length) {
-        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--muted);">Sin ítems registrados. Haz clic en "+ Agregar Ítem" para ingresar tus costos.</td></tr>`;
-        return;
+      const varRows = visibleWithIdx.filter(({ item }) => !isFixedItem(item));
+      const fixRows = visibleWithIdx.filter(({ item }) => isFixedItem(item));
+
+      if (!varRows.length) {
+        varBody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--muted);">Sin insumos variables cargados. Haz clic en "+ Agregar Insumo Variable" (Alimento, Vacunas, Semen).</td></tr>`;
+      } else {
+        varBody.innerHTML = varRows.map(({ item, idx }) => {
+          const st = normalizeStage(item.stage);
+          const statusVal = item.status || 'executed';
+          const cat = (item.category === 'sanidad' || item.category === 'genetica') ? item.category : 'alimento';
+          return `<tr>
+            <td>${buildStageSelect(idx, st, isPro)}</td>
+            <td><select onchange="updateInputItem(${idx}, 'status', this.value)">
+              <option value="executed" ${statusVal === 'executed' ? 'selected' : ''}>Ejecutado</option>
+              <option value="planned" ${statusVal === 'planned' ? 'selected' : ''}>Pendiente</option>
+            </select></td>
+            <td><select onchange="updateInputItem(${idx}, 'category', this.value)">
+              <option value="alimento" ${cat === 'alimento' ? 'selected' : ''}>Alimento</option>
+              <option value="sanidad" ${cat === 'sanidad' ? 'selected' : ''}>Sanidad</option>
+              <option value="genetica" ${cat === 'genetica' ? 'selected' : ''}>Genética</option>
+            </select></td>
+            <td><input type="text" value="${escapeHtml(item.name)}" placeholder="Ej. Saco Gestación" onchange="updateInputItem(${idx}, 'name', this.value)" /></td>
+            <td class="num"><input type="number" step="0.01" min="0" value="${item.package_cost}" onchange="updateInputItem(${idx}, 'package_cost', parseFloat(this.value)||0)" /></td>
+            <td class="num"><input type="number" step="1" min="1" value="${item.package_units}" onchange="updateInputItem(${idx}, 'package_units', Math.max(1, parseFloat(this.value)||1))" /></td>
+            <td class="num"><input type="number" step="0.01" min="0" value="${item.units_used}" onchange="updateInputItem(${idx}, 'units_used', parseFloat(this.value)||0)" /></td>
+            <td class="num" style="font-weight:700;">$${calcRowSubtotal(item).toFixed(2)}</td>
+            <td><button class="btn-danger-text" onclick="deleteInputRow(${idx})">✕</button></td>
+          </tr>`;
+        }).join('');
       }
 
-      tbody.innerHTML = visibleRows.map(({ item, idx }) => {
-        const st = normalizeStage(item.stage);
-        const statusVal = item.status || 'executed';
-        const divVal = item.annual_pigs_divisor || 1;
-        const stageSelectHtml = isPro
-          ? `<select onchange="updateInputItem(${idx}, 'stage', this.value)">
-              <option value="sitio1_desteto" ${st === 'sitio1_desteto' ? 'selected' : ''}>Sitio 1</option>
-              <option value="sitio2_precebo" ${st === 'sitio2_precebo' ? 'selected' : ''}>Sitio 2</option>
-              <option value="sitio3_ceba" ${st === 'sitio3_ceba' ? 'selected' : ''}>Sitio 3</option>
-            </select>`
-          : `<select disabled><option value="sitio1_desteto" selected>Sitio 1</option></select>`;
-
-        return `<tr>
-          <td>${stageSelectHtml}</td>
-          <td><select onchange="updateInputItem(${idx}, 'status', this.value)">
-            <option value="executed" ${statusVal === 'executed' ? 'selected' : ''}>Ejecutado</option>
-            <option value="planned" ${statusVal === 'planned' ? 'selected' : ''}>Pendiente</option>
-          </select></td>
-          <td><select onchange="updateInputItem(${idx}, 'category', this.value)">
-            <option value="alimento" ${item.category === 'alimento' ? 'selected' : ''}>Alimento</option>
-            <option value="sanidad" ${item.category === 'sanidad' ? 'selected' : ''}>Sanidad</option>
-            <option value="genetica" ${item.category === 'genetica' ? 'selected' : ''}>Genética</option>
-            <option value="mano_obra_servicios" ${item.category === 'mano_obra_servicios' ? 'selected' : ''}>MO / Serv.</option>
-          </select></td>
-          <td><input type="text" value="${escapeHtml(item.name)}" onchange="updateInputItem(${idx}, 'name', this.value)" /></td>
-          <td class="num"><input type="number" step="0.01" value="${item.package_cost}" onchange="updateInputItem(${idx}, 'package_cost', parseFloat(this.value)||0)" /></td>
-          <td class="num"><input type="number" step="1" value="${item.package_units}" onchange="updateInputItem(${idx}, 'package_units', parseFloat(this.value)||1)" /></td>
-          <td class="num"><input type="number" step="0.01" value="${item.units_used}" onchange="updateInputItem(${idx}, 'units_used', parseFloat(this.value)||0)" /></td>
-          <td class="num"><input type="number" step="1" value="${item.annual_cost}" onchange="updateInputItem(${idx}, 'annual_cost', parseFloat(this.value)||0)" /></td>
-          <td class="num"><input type="number" step="1" min="1" value="${divVal}" onchange="updateInputItem(${idx}, 'annual_pigs_divisor', Math.max(1, parseFloat(this.value)||1))" /></td>
-          <td class="num" style="font-weight:700;">$${calcRowSubtotal(item).toFixed(2)}</td>
-          <td><button class="btn-danger-text" onclick="deleteInputRow(${idx})">✕</button></td>
-        </tr>`;
-      }).join('');
+      if (!fixRows.length) {
+        fixBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted);">Sin costos fijos ni mano de obra cargados. Haz clic en "+ Agregar Mano de Obra / Fijo".</td></tr>`;
+      } else {
+        fixBody.innerHTML = fixRows.map(({ item, idx }) => {
+          const st = normalizeStage(item.stage);
+          const statusVal = item.status || 'executed';
+          const divVal = Math.max(1, parseFloat(item.annual_pigs_divisor) || 1);
+          return `<tr>
+            <td>${buildStageSelect(idx, st, isPro)}</td>
+            <td><select onchange="updateInputItem(${idx}, 'status', this.value)">
+              <option value="executed" ${statusVal === 'executed' ? 'selected' : ''}>Ejecutado</option>
+              <option value="planned" ${statusVal === 'planned' ? 'selected' : ''}>Pendiente</option>
+            </select></td>
+            <td><input type="text" value="${escapeHtml(item.name)}" placeholder="Ej. 2 Operarios Granja" onchange="updateInputItem(${idx}, 'name', this.value)" /></td>
+            <td class="num"><input type="number" step="1" min="0" value="${item.annual_cost}" onchange="updateInputItem(${idx}, 'annual_cost', parseFloat(this.value)||0)" /></td>
+            <td class="num"><input type="number" step="1" min="1" value="${divVal}" onchange="updateInputItem(${idx}, 'annual_pigs_divisor', Math.max(1, parseFloat(this.value)||1))" /></td>
+            <td class="num" style="font-weight:700;">$${calcRowSubtotal(item).toFixed(2)}</td>
+            <td><button class="btn-danger-text" onclick="deleteInputRow(${idx})">✕</button></td>
+          </tr>`;
+        }).join('');
+      }
     }
 
-    function addInputRow() {
+    function addVariableRow() {
       if (!currentFarm) return;
-      const isPro = userProfile.plan_tier === 'pro';
       farmInputs.push({
         id: 'inp-' + Date.now(),
         farm_id: currentFarm.id,
@@ -1355,11 +1443,30 @@
         annual_cost: 0,
         annual_pigs_divisor: 1
       });
-      if (!isPro) {
-        farmInputs[farmInputs.length - 1].stage = 'sitio1_desteto';
-      }
       persistLocalData();
-      renderInputsTable();
+      renderInputsTables();
+      recalculate();
+    }
+
+    function addFixedRow() {
+      if (!currentFarm) return;
+      farmInputs.push({
+        id: 'fix-' + Date.now(),
+        farm_id: currentFarm.id,
+        sort_order: farmInputs.length,
+        stage: 'sitio1_desteto',
+        status: 'executed',
+        category: 'mano_obra_servicios',
+        name: '',
+        package_cost: 0,
+        package_units: 1,
+        units_used: 1,
+        cost_basis: 'annual_diluted',
+        annual_cost: 0,
+        annual_pigs_divisor: 12
+      });
+      persistLocalData();
+      renderInputsTables();
       recalculate();
     }
 
@@ -1368,8 +1475,7 @@
       if (!item) return;
       if (userProfile.plan_tier !== 'pro' && field === 'stage') return;
       item[field] = val;
-      if (field === 'annual_cost' && (parseFloat(val) || 0) > 0) item.cost_basis = 'annual_diluted';
-      renderInputsTable();
+      renderInputsTables();
       recalculate();
       scheduleSave();
     }
@@ -1377,7 +1483,7 @@
     function deleteInputRow(idx) {
       if (!farmInputs[idx]) return;
       farmInputs.splice(idx, 1);
-      renderInputsTable();
+      renderInputsTables();
       recalculate();
       scheduleSave();
     }
@@ -1495,20 +1601,21 @@
         sitio3: { alimento: 0, sanidad: 0, genetica: 0, mano_obra_servicios: 0 }
       };
 
-      let postWeanSacks = 0, cashExecS1 = 0, cashPlanS1 = 0;
+      let postWeanSacks = 0, cashPlanS1 = 0;
 
       farmInputs.forEach(item => {
         const sub = calcRowSubtotal(item);
-        const cat = totals.sitio1[item.category] !== undefined ? item.category : 'alimento';
+        const cat = isFixedItem(item)
+          ? 'mano_obra_servicios'
+          : (totals.sitio1[item.category] !== undefined ? item.category : 'alimento');
         const st = normalizeStage(item.stage);
         if (st === 'sitio1_desteto') {
           totals.sitio1[cat] += sub;
-          if ((item.status || 'executed') === 'executed') cashExecS1 += sub;
-          else cashPlanS1 += sub;
+          if ((item.status || 'executed') !== 'executed') cashPlanS1 += sub;
         } else if (isPro) {
           const bucket = st === 'sitio2_precebo' ? totals.sitio2 : totals.sitio3;
           bucket[cat] += sub;
-          if (item.category === 'alimento' && item.cost_basis !== 'annual_diluted') postWeanSacks += parseFloat(item.units_used) || 0;
+          if (cat === 'alimento' && !isFixedItem(item)) postWeanSacks += parseFloat(item.units_used) || 0;
         }
       });
 
@@ -1562,7 +1669,7 @@
       const profitPerPigMarket = marketDiffPerKg * exitWeight;
       const profitBatchMarket = profitPerPigMarket * pigsSold;
 
-      const cashRemainingS1 = Math.max(0, (cashPlanS1 * otrosFactor));
+      const cashRemainingS1 = Math.max(0, cashPlanS1 * otrosFactor);
 
       const insights = [];
       if (!isPro) {
@@ -1654,9 +1761,7 @@
       document.getElementById('stripMortalityLoss').textContent = m.isPro
         ? `${m.deadTotalPostWean.toFixed(1)} bajas → $${m.burnedMortalityCapital.toFixed(2)} (Sem. ${m.evalWeek}: $${m.lossAtEvalWeek.toFixed(2)}/c)`
         : `Lactancia: ${(currentFarm.params.mortalidad_lactancia || 0).toFixed(1)}% · S2/S3 en Plan Pro`;
-      document.getElementById('stripCashRemaining').textContent = m.isPro
-        ? `Pendiente S1: $${m.cashRemainingS1.toFixed(0)} | Costo S1: $${m.totalSitio1.toFixed(0)}`
-        : `Pendiente S1: $${m.cashRemainingS1.toFixed(0)} | Costo S1: $${m.totalSitio1.toFixed(2)}`;
+      document.getElementById('stripCashRemaining').textContent = `Pendiente S1: $${m.cashRemainingS1.toFixed(0)} | Costo S1: $${m.totalSitio1.toFixed(2)}`;
 
       if (m.isPro) {
         const ownHint = document.getElementById('ownPigletHint');
@@ -1685,7 +1790,7 @@
     }
 
     function updateSummaryAndChart(totals, deprecSitio1, m) {
-      const map = [['alimento', 'Alimentos'], ['sanidad', 'Sanidad'], ['genetica', 'Genética'], ['mano_obra_servicios', 'MO / Servicios']];
+      const map = [['alimento', 'Alimentos (Variable)'], ['sanidad', 'Sanidad (Variable)'], ['genetica', 'Genética (Variable)'], ['mano_obra_servicios', 'Mano de Obra / Fijos']];
       const vals = [], lbls = [];
       const rows = map.map(([k, l]) => {
         const s1 = totals.sitio1[k] + (k === 'genetica' ? deprecSitio1 : 0);
@@ -1744,7 +1849,7 @@
     }
 
     function buildReportHTML(m) {
-      const map = [['alimento', 'Alimentos'], ['sanidad', 'Sanidad'], ['genetica', 'Genética'], ['mano_obra_servicios', 'MO / Servicios']];
+      const map = [['alimento', 'Alimentos (Variable)'], ['sanidad', 'Sanidad (Variable)'], ['genetica', 'Genética (Variable)'], ['mano_obra_servicios', 'Mano de Obra / Fijos']];
       const rows = map.map(([k, l]) => {
         const s1 = m.totals.sitio1[k] + (k === 'genetica' ? m.deprecSitio1 : 0);
         const s2 = m.isPro ? m.totals.sitio2[k] : 0;
@@ -1754,14 +1859,14 @@
         return `<tr><td>${l}</td><td style="text-align:right;">$${s1.toFixed(2)}</td>${proCols}<td style="text-align:right;font-weight:700;">$${tot.toFixed(2)}</td></tr>`;
       }).join('');
       const filteredInputs = farmInputs.filter(i => m.isPro || normalizeStage(i.stage) === 'sitio1_desteto');
-      const detail = filteredInputs.map(i => `<tr><td>${escapeHtml(normalizeStage(i.stage))}</td><td>${escapeHtml(i.category)}</td><td>${escapeHtml(i.name)}</td><td style="text-align:right;">$${calcRowSubtotal(i).toFixed(2)}</td></tr>`).join('');
+      const detail = filteredInputs.map(i => `<tr><td>${escapeHtml(normalizeStage(i.stage))}</td><td>${isFixedItem(i) ? 'Fijo / MO' : escapeHtml(i.category)}</td><td>${escapeHtml(i.name)}</td><td style="text-align:right;">$${calcRowSubtotal(i).toFixed(2)}</td></tr>`).join('');
       const proHeaders = m.isPro ? '<th style="text-align:right;">Sitio 2</th><th style="text-align:right;">Sitio 3</th>' : '';
       return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Reporte</title>
       <style>body{font-family:sans-serif;margin:20px;color:#1e293b}h1{color:#14532d;font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px}th{background:#dcfce7;color:#14532d;padding:6px;border:1px solid #cbd5e1;text-align:left}td{padding:5px 6px;border:1px solid #e2e8f0}</style></head><body>
       <h1>${escapeHtml(currentFarm.name || 'Granja')} — ${escapeHtml(currentFarm.batch_name || 'Banda')}</h1>
       <p style="font-size:12px;margin-bottom:12px;">Desteto: <strong>$${m.costPerWeaned.toFixed(2)}</strong> | Total Sitio 1: <strong>$${m.totalSitio1.toFixed(2)}</strong></p>
       <table><thead><tr><th>Rubro</th><th style="text-align:right;">Sitio 1</th>${proHeaders}<th style="text-align:right;">Total</th></tr></thead><tbody>${rows}</tbody></table>
-      <table><thead><tr><th>Etapa</th><th>Rubro</th><th>Concepto</th><th style="text-align:right;">Subtotal</th></tr></thead><tbody>${detail}</tbody></table>
+      <table><thead><tr><th>Etapa</th><th>Tipo / Rubro</th><th>Concepto</th><th style="text-align:right;">Subtotal</th></tr></thead><tbody>${detail}</tbody></table>
       </body></html>`;
     }
 
