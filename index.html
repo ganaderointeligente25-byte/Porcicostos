@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PorciCostos Pro — Ganadero Inteligente</title>
   <link rel="icon" href="./logo.png" type="image/png" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
@@ -33,24 +32,11 @@
       line-height: 1.45;
     }
 
-    .config-banner {
-      background: #fef3c7;
-      color: #92400e;
-      padding: 0.65rem 1.2rem;
-      font-size: 0.85rem;
-      border-bottom: 1px solid #fcd34d;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-
     .auth-container {
-      max-width: 410px;
-      margin: 3.5rem auto;
+      max-width: 430px;
+      margin: 3rem auto;
       background: var(--surface);
-      padding: 1.8rem;
+      padding: 1.9rem;
       border-radius: var(--radius);
       box-shadow: 0 10px 24px rgba(20, 83, 45, 0.08);
       border: 1px solid var(--border);
@@ -68,7 +54,7 @@
     }
 
     .auth-container h1 {
-      font-size: 1.4rem;
+      font-size: 1.45rem;
       color: var(--primary);
       text-align: center;
     }
@@ -77,7 +63,18 @@
       font-size: 0.88rem;
       color: var(--muted);
       text-align: center;
-      margin-bottom: 1.2rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .offline-pill {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      margin: 0 auto 1rem;
     }
 
     .form-group { margin-bottom: 0.85rem; }
@@ -112,27 +109,16 @@
 
     .eye-btn:hover { color: var(--primary); }
 
-    .forgot-link {
-      background: transparent;
-      color: var(--primary);
-      padding: 0;
-      font-size: 0.78rem;
-      font-weight: 600;
-      text-decoration: underline;
-    }
-
-    .forgot-link:hover { color: var(--primary-hover); }
-
     .hint {
       display: block;
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       color: var(--muted);
-      margin-top: 0.2rem;
+      margin-top: 0.25rem;
     }
 
     input, select {
       width: 100%;
-      padding: 0.52rem 0.7rem;
+      padding: 0.54rem 0.72rem;
       border: 1px solid var(--border);
       border-radius: 7px;
       font-size: 0.9rem;
@@ -150,9 +136,9 @@
       cursor: pointer;
       border: none;
       border-radius: 7px;
-      padding: 0.58rem 0.95rem;
+      padding: 0.62rem 0.95rem;
       font-weight: 600;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       transition: 0.15s ease;
     }
 
@@ -379,7 +365,7 @@
     }
 
     @media print {
-      header, .tabs, .farm-bar button, .btn-danger-text, #configBanner, .modal-backdrop, .caldera-alert { display: none !important; }
+      header, .tabs, .farm-bar button, .btn-danger-text, .modal-backdrop, .caldera-alert { display: none !important; }
       body { background: #fff !important; color: #000 !important; }
       .panel, .kpi-card, .farm-bar, .diag-card, .strip-item, .sub-box {
         display: block !important;
@@ -393,42 +379,41 @@
 </head>
 <body>
 
-  <div id="configBanner" class="config-banner hidden">
-    <span><strong>Configuración:</strong> Verifica <code>SUPABASE_URL</code> y <code>SUPABASE_ANON_KEY</code>.</span>
-    <button class="btn-secondary btn-sm" onclick="openConfigModal()">Configurar Claves</button>
-  </div>
-
-  <!-- LOGIN / DEMO -->
+  <!-- PANTALLA DE INICIO LOCAL-FIRST (SIN BLOQUEOS DE RED) -->
   <div id="authSection" class="auth-container">
-    <img src="./logo.png" alt="Ganadero Inteligente" style="height: 60px; width: auto; margin: 0 auto 8px; display: block; object-fit: contain;" onerror="this.style.display='none'" />
+    <img src="./logo.png" alt="Ganadero Inteligente" style="height: 64px; width: auto; margin: 0 auto 8px; display: block; object-fit: contain;" onerror="this.style.display='none'" />
     <div class="auth-tag">Ganadero Inteligente</div>
     <h1>PorciCostos Pro</h1>
-    <p class="auth-sub">Costos porcinos: Sitio 1, Sitio 2 y Sitio 3.</p>
+    <p class="auth-sub">Calculadora de costos porcinos: Sitio 1, Sitio 2 y Sitio 3.</p>
+    <div style="text-align:center;">
+      <span class="offline-pill">✓ Funciona en finca sin conexión a internet</span>
+    </div>
 
     <div class="form-group">
-      <label for="authEmail">Correo electrónico</label>
-      <input type="email" id="authEmail" placeholder="productor@granja.com" />
+      <label for="producerNameInput">Nombre del Productor o Granja (opcional)</label>
+      <input type="text" id="producerNameInput" placeholder="Ej. Agropecuaria El Roble" />
     </div>
-    <div class="form-group">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
-        <label for="authPassword" style="margin-bottom:0;">Contraseña (mín. 6 caracteres)</label>
-        <button type="button" class="forgot-link" onclick="sendPasswordReset()">Olvidé mi contraseña</button>
-      </div>
-      <div class="password-wrap">
-        <input type="password" id="authPassword" placeholder="••••••••" />
-        <button type="button" id="togglePassBtn" class="eye-btn" aria-label="Mostrar u ocultar contraseña" onclick="togglePasswordVisibility()">👁</button>
-      </div>
-    </div>
-    <div style="display:flex; gap:0.5rem; margin-top:0.9rem;">
-      <button class="btn-primary" onclick="signIn()">Iniciar Sesión</button>
-      <button class="btn-secondary" style="width:100%;" onclick="signUp()">Crear Cuenta</button>
-    </div>
-    <p id="authMsg" style="margin-top:0.75rem; font-size:0.82rem; color:var(--danger);"></p>
-    <hr class="divider" />
-    <button class="btn-secondary" style="width:100%;" onclick="enterDemoMode()">Entrar sin Internet (Modo Local)</button>
-    <small class="hint" style="text-align:center; margin-top:0.4rem;">
-      Si tu conexión falla o estás en campo sin señal, entra directo y guarda tu respaldo en archivo.
+
+    <button type="button" class="btn-primary" style="margin-top:0.4rem; font-size:0.95rem;" onclick="enterAppLocal(false)">
+      Entrar a Calcular Costos (Gratis)
+    </button>
+    <small class="hint" style="text-align:center; margin-top:0.35rem;">
+      Tus datos se guardan automáticamente en este equipo y puedes descargar tu archivo de respaldo cuando quieras.
     </small>
+
+    <hr class="divider" />
+
+    <div class="form-group">
+      <label for="proKeyStartInput">¿Tienes clave de Suscriptor Pro?</label>
+      <div class="password-wrap">
+        <input type="password" id="proKeyStartInput" placeholder="Ingresa tu clave Pro" />
+        <button type="button" id="toggleProStartBtn" class="eye-btn" aria-label="Mostrar u ocultar clave" onclick="toggleStartKeyVisibility()">👁</button>
+      </div>
+    </div>
+    <button type="button" class="btn-pro" style="width:100%;" onclick="activateProFromStart()">
+      Activar Plan Pro y Entrar
+    </button>
+    <p id="authMsg" style="margin-top:0.65rem; font-size:0.82rem; color:var(--danger); text-align:center;"></p>
   </div>
 
   <!-- APP PRINCIPAL -->
@@ -438,16 +423,16 @@
         <img src="./logo.png" alt="Ganadero Inteligente" style="height: 36px; width: auto; border-radius: 6px; background: #fff; padding: 2px;" onerror="this.style.display='none'" />
         <div>
           <h2 style="font-size: 1.05rem; line-height: 1.15;">PorciCostos Pro</h2>
-          <small style="color: var(--primary-light); font-size: 0.74rem;">Ganadero Inteligente</small>
+          <small style="color: var(--primary-light); font-size: 0.74rem;">Ganadero Inteligente · Modo Finca</small>
         </div>
         <span id="planBadge" class="badge badge-free">Plan Gratis</span>
-        <span id="saveStatus" class="save-status">Sincronizado ✓</span>
+        <span id="saveStatus" class="save-status">Guardado en equipo ✓</span>
       </div>
       <div class="header-actions">
-        <button id="upgradeBtn" class="btn-pro btn-sm" onclick="openUpgradeModal()">Plan Pro ($12/mes)</button>
+        <button id="upgradeBtn" class="btn-pro btn-sm" onclick="openUpgradeModal()">Activar Plan Pro ($12/mes)</button>
         <button class="btn-secondary btn-sm" onclick="printExecutiveReport()">PDF</button>
         <button class="btn-secondary btn-sm" onclick="exportStyledExcel()">Excel</button>
-        <button class="btn-secondary btn-sm" onclick="signOut()">Salir</button>
+        <button class="btn-secondary btn-sm" onclick="exitToStart()">Inicio</button>
       </div>
     </header>
 
@@ -844,91 +829,60 @@
     </div>
   </div>
 
-  <!-- MODAL CONFIG -->
-  <div id="configModal" class="modal-backdrop hidden">
-    <div class="modal">
-      <h3 style="margin-bottom:0.5rem;">Claves de Supabase</h3>
-      <div class="form-group">
-        <label for="cfgUrl">Project URL</label>
-        <input type="text" id="cfgUrl" />
-      </div>
-      <div class="form-group">
-        <label for="cfgKey">Anon / Publishable Key</label>
-        <input type="text" id="cfgKey" />
-      </div>
-      <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
-        <button class="btn-secondary" onclick="closeModal('configModal')">Cancelar</button>
-        <button class="btn-primary btn-sm" onclick="saveSupabaseConfig()">Guardar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL NUEVA CONTRASEÑA (TRAS CLIC EN CORREO) -->
-  <div id="resetPasswordModal" class="modal-backdrop hidden">
-    <div class="modal">
-      <h3 style="margin-bottom:0.4rem; color:var(--primary);">Nueva Contraseña</h3>
-      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:0.85rem;">
-        Escribe tu nueva contraseña para completar la recuperación de tu cuenta.
-      </p>
-      <div class="form-group">
-        <label for="newResetPassword">Nueva contraseña (mín. 6 caracteres)</label>
-        <div class="password-wrap">
-          <input type="password" id="newResetPassword" placeholder="••••••••" />
-          <button type="button" id="toggleNewPassBtn" class="eye-btn" aria-label="Mostrar u ocultar nueva contraseña" onclick="toggleNewPasswordVisibility()">👁</button>
-        </div>
-      </div>
-      <p id="resetPassMsg" style="font-size:0.82rem; color:var(--danger); margin-bottom:0.6rem;"></p>
-      <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
-        <button type="button" class="btn-secondary" onclick="closeModal('resetPasswordModal')">Cancelar</button>
-        <button type="button" class="btn-primary btn-sm" onclick="updateRecoveredPassword()">Guardar Contraseña</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL PLAN PRO (SIN MÉTODOS DE PAGO) -->
+  <!-- MODAL ACTIVACIÓN PLAN PRO (SIN CONEXIÓN EXTERNA) -->
   <div id="upgradeModal" class="modal-backdrop hidden">
     <div class="modal">
       <h3 style="margin-bottom:0.35rem; color:var(--accent);">Activar PorciCostos Pro ($12/mes)</h3>
       <p style="font-size:0.84rem; color:var(--muted); margin-bottom:0.85rem;">
-        Granjas ilimitadas, desglose Sitio 2 vs. Sitio 3, cortes semanales/quincenales de peso, simulador y respaldo en la nube.
+        Granjas ilimitadas, edición completa de Sitio 2 y Sitio 3, cortes semanales/quincenales de peso, simulador de sensibilidad y trabajo sin internet con respaldo en archivo.
       </p>
+
+      <div class="form-group">
+        <label for="proKeyModalInput">Clave de Activación Pro</label>
+        <input type="text" id="proKeyModalInput" placeholder="Ej. CALDERA-PRO-2026" />
+        <small class="hint">Si ya te suscribiste, pega aquí la clave que te entregó Caldera.</small>
+      </div>
+      <p id="proModalMsg" style="font-size:0.82rem; color:var(--danger); margin-bottom:0.65rem;"></p>
+      <button type="button" class="btn-pro" style="width:100%; margin-bottom:0.9rem;" onclick="activateProFromModal()">
+        Desbloquear Plan Pro Ahora
+      </button>
 
       <div class="caldera-alert" style="margin-top:0; margin-bottom:0.9rem;">
         <div>
-          <strong>Solicita la activación de tu Plan Pro con Caldera</strong>
-          <p>Escríbenos o llámanos para activar tu cuenta y recibir <strong>asesoría personalizada con Caldera</strong>.</p>
+          <strong>¿Aún no tienes tu clave o quieres suscribirte?</strong>
+          <p>Contacta directamente a <strong>Caldera</strong> para solicitar tu clave Pro o pedir <strong>asesoría personalizada</strong>.</p>
         </div>
         <div class="caldera-actions">
           <a id="modalCallLink" href="tel:+584140000000" style="text-decoration:none;">
             <button type="button" class="btn-secondary btn-sm">Llamar a Caldera</button>
           </a>
           <a id="modalWaReceiptLink" href="https://wa.me/584140000000" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
-            <button type="button" class="btn-pro btn-sm" style="width:auto;">Contactar por WhatsApp</button>
+            <button type="button" class="btn-primary btn-sm" style="width:auto;">Pedir Clave por WhatsApp</button>
           </a>
         </div>
       </div>
 
       <div style="display:flex; justify-content:flex-end;">
-        <button class="btn-secondary" onclick="closeModal('upgradeModal')">Cerrar</button>
+        <button type="button" class="btn-secondary" onclick="closeModal('upgradeModal')">Cerrar</button>
       </div>
     </div>
   </div>
 
   <script>
-    const DEFAULT_SUPABASE_URL = 'https://opyrsfokdlthzggedrtaj.supabase.co';
-    const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_WqnuFuKKuDGHgtlhB8t8JQ_iKZIwFfz';
-
+    // Configura aquí las claves válidas que entregarás a tus suscriptores Pro y tus datos de contacto:
+    const VALID_PRO_KEYS = ['CALDERA-PRO-2026', 'PORCI-PRO-2026', 'GANADERO-PRO'];
     const CALDERA_WHATSAPP_NUMBER = '584140000000'; // Sin '+' ni espacios
     const CALDERA_PHONE_NUMBER = '+584140000000';
 
-    let supabaseClient = null;
-    let currentUser = null;
+    const STORAGE_DATA_KEY = 'porcicostos_local_v2';
+    const STORAGE_PRO_KEY = 'porcicostos_pro_unlocked';
+    const STORAGE_PRODUCER_KEY = 'porcicostos_producer_name';
+
     let userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
     let farms = [];
     let currentFarm = null;
     let farmInputs = [];
     let farmWeighings = [];
-    let demoMode = false;
     let saveTimer = null;
     let chartInstance = null;
 
@@ -940,178 +894,72 @@
       document.getElementById('modalCallLink')?.setAttribute('href', callHref);
 
       const farmLabel = currentFarm ? `${currentFarm.name || 'Granja'} (${currentFarm.batch_name || 'Banda 01'})` : 'PorciCostos';
-      const userMail = currentUser?.email || (demoMode ? 'Modo Local' : 'sin correo');
-      const waMsg = encodeURIComponent(`Hola Caldera, escribo desde PorciCostos (${farmLabel}, ${userMail}) para activar el Plan Pro o solicitar asesoría.`);
+      const producer = localStorage.getItem(STORAGE_PRODUCER_KEY) || 'Productor';
+      const waMsg = encodeURIComponent(`Hola Caldera, soy ${producer} desde PorciCostos (${farmLabel}). Quiero solicitar mi clave del Plan Pro o asesoría.`);
       const waHref = `https://wa.me/${CALDERA_WHATSAPP_NUMBER}?text=${waMsg}`;
 
       document.getElementById('calderaWaLink')?.setAttribute('href', waHref);
       document.getElementById('modalWaReceiptLink')?.setAttribute('href', waHref);
     }
 
-    function togglePasswordVisibility() {
-      const inp = document.getElementById('authPassword');
-      const btn = document.getElementById('togglePassBtn');
+    function toggleStartKeyVisibility() {
+      const inp = document.getElementById('proKeyStartInput');
+      const btn = document.getElementById('toggleProStartBtn');
       if (!inp || !btn) return;
       const show = inp.type === 'password';
       inp.type = show ? 'text' : 'password';
       btn.textContent = show ? '🙈' : '👁';
     }
 
-    function toggleNewPasswordVisibility() {
-      const inp = document.getElementById('newResetPassword');
-      const btn = document.getElementById('toggleNewPassBtn');
-      if (!inp || !btn) return;
-      const show = inp.type === 'password';
-      inp.type = show ? 'text' : 'password';
-      btn.textContent = show ? '🙈' : '👁';
+    function isValidProCode(code) {
+      const clean = String(code || '').trim().toUpperCase();
+      return clean.length > 0 && VALID_PRO_KEYS.map(k => k.toUpperCase()).includes(clean);
     }
 
-    async function sendPasswordReset() {
+    function activateProFromStart() {
       const msgEl = document.getElementById('authMsg');
+      msgEl.textContent = '';
+      const code = document.getElementById('proKeyStartInput').value;
+      if (!isValidProCode(code)) {
+        msgEl.textContent = 'Clave Pro no válida. Verifica con Caldera o entra gratis arriba.';
+        return;
+      }
+      localStorage.setItem(STORAGE_PRO_KEY, 'true');
+      enterAppLocal(true);
+    }
+
+    function activateProFromModal() {
+      const msgEl = document.getElementById('proModalMsg');
       msgEl.style.color = 'var(--danger)';
       msgEl.textContent = '';
-
-      if (!supabaseClient) {
-        msgEl.textContent = 'Configura Supabase para enviar correos de recuperación.';
+      const code = document.getElementById('proKeyModalInput').value;
+      if (!isValidProCode(code)) {
+        msgEl.textContent = 'Clave Pro no válida. Verifica el código recibido.';
         return;
       }
-
-      const email = document.getElementById('authEmail').value.trim();
-      if (!email) {
-        msgEl.textContent = 'Escribe primero tu correo electrónico en el campo de arriba.';
-        document.getElementById('authEmail').focus();
-        return;
-      }
-
-      const redirectUrl = window.location.origin + window.location.pathname;
-      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-        redirectTo: redirectUrl
-      });
-
-      if (error) {
-        msgEl.textContent = error.message;
-        return;
-      }
-
-      msgEl.style.color = 'var(--success)';
-      msgEl.textContent = `Correo enviado a ${email}. Revisa tu bandeja o spam y abre el enlace.`;
+      localStorage.setItem(STORAGE_PRO_KEY, 'true');
+      userProfile = { plan_tier: 'pro', subscription_status: 'active' };
+      closeModal('upgradeModal');
+      showApp();
+      renderWeighingsTable();
+      recalculate();
     }
 
-    async function updateRecoveredPassword() {
-      const msgEl = document.getElementById('resetPassMsg');
-      const newPass = document.getElementById('newResetPassword').value;
-      msgEl.style.color = 'var(--danger)';
-      msgEl.textContent = '';
-
-      if (!newPass || newPass.length < 6) {
-        msgEl.textContent = 'La contraseña debe tener al menos 6 caracteres.';
-        return;
-      }
-
-      if (!supabaseClient) {
-        msgEl.textContent = 'Cliente de Supabase no inicializado.';
-        return;
-      }
-
-      const { error } = await supabaseClient.auth.updateUser({ password: newPass });
-      if (error) {
-        msgEl.textContent = error.message;
-        return;
-      }
-
-      closeModal('resetPasswordModal');
-      document.getElementById('newResetPassword').value = '';
-      const authMsg = document.getElementById('authMsg');
-      authMsg.style.color = 'var(--success)';
-      authMsg.textContent = 'Contraseña actualizada. Ya puedes iniciar sesión.';
+    function closeModal(id) {
+      document.getElementById(id)?.classList.add('hidden');
     }
 
-    function initSupabase() {
-      setupContactLinks();
-      const url = (localStorage.getItem('sb_url') || DEFAULT_SUPABASE_URL).trim();
-      const key = (localStorage.getItem('sb_key') || DEFAULT_SUPABASE_ANON_KEY).trim();
-      if (url.startsWith('http') && key.length > 15 && window.supabase) {
-        try {
-          supabaseClient = window.supabase.createClient(url, key);
-          document.getElementById('configBanner')?.classList.add('hidden');
-          supabaseClient.auth.onAuthStateChange((event, session) => {
-            if (event === 'PASSWORD_RECOVERY') {
-              document.getElementById('resetPasswordModal')?.classList.remove('hidden');
-            } else if (session?.user && !currentUser) {
-              currentUser = session.user;
-              loadUserData();
-            }
-          });
-          checkSession();
-          return;
-        } catch (e) { console.error(e); }
-      }
-      document.getElementById('configBanner')?.classList.remove('hidden');
-    }
-
-    function openConfigModal() {
-      document.getElementById('cfgUrl').value = DEFAULT_SUPABASE_URL;
-      document.getElementById('cfgKey').value = DEFAULT_SUPABASE_ANON_KEY;
-      document.getElementById('configModal').classList.remove('hidden');
-    }
-
-    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
     function openUpgradeModal() {
       setupContactLinks();
-      document.getElementById('upgradeModal').classList.remove('hidden');
+      const msgEl = document.getElementById('proModalMsg');
+      if (msgEl) msgEl.textContent = '';
+      document.getElementById('upgradeModal')?.classList.remove('hidden');
     }
 
-    function saveSupabaseConfig() {
-      localStorage.setItem('sb_url', document.getElementById('cfgUrl').value.trim());
-      localStorage.setItem('sb_key', document.getElementById('cfgKey').value.trim());
-      location.reload();
-    }
-
-    async function checkSession() {
-      if (!supabaseClient) return;
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (session?.user) { currentUser = session.user; await loadUserData(); }
-    }
-
-    async function signIn() {
-      if (!supabaseClient) return alert('Configura Supabase o entra en Modo Local.');
-      const email = document.getElementById('authEmail').value.trim();
-      const password = document.getElementById('authPassword').value;
-      const msgEl = document.getElementById('authMsg');
-      msgEl.style.color = 'var(--danger)';
-      msgEl.textContent = '';
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) {
-        msgEl.textContent = error.message === 'Failed to fetch' || error.message.includes('NetworkError')
-          ? 'Sin conexión con la nube. Puedes usar "Entrar sin Internet (Modo Local)" abajo y descargar tu respaldo.'
-          : error.message;
-        return;
-      }
-      currentUser = data.user;
-      await loadUserData();
-    }
-
-    async function signUp() {
-      if (!supabaseClient) return alert('Configura Supabase o entra en Modo Local.');
-      const email = document.getElementById('authEmail').value.trim();
-      const password = document.getElementById('authPassword').value;
-      const msgEl = document.getElementById('authMsg');
-      msgEl.style.color = 'var(--danger)';
-      const { data, error } = await supabaseClient.auth.signUp({ email, password });
-      if (error) {
-        msgEl.textContent = error.message === 'Failed to fetch' || error.message.includes('NetworkError')
-          ? 'Sin conexión con la nube. Puedes usar "Entrar sin Internet (Modo Local)" abajo y descargar tu respaldo.'
-          : error.message;
-        return;
-      }
-      msgEl.style.color = 'var(--success)';
-      msgEl.textContent = data?.session ? 'Cuenta creada.' : 'Revisa tu correo para confirmar.';
-    }
-
-    async function signOut() {
-      await flushSave();
-      if (supabaseClient && !demoMode) await supabaseClient.auth.signOut();
-      location.reload();
+    function exitToStart() {
+      flushSave();
+      document.getElementById('appSection').classList.add('hidden');
+      document.getElementById('authSection').classList.remove('hidden');
     }
 
     function getDefaultParams() {
@@ -1157,44 +1005,34 @@
       }];
     }
 
-    function enterDemoMode() {
-      demoMode = true;
-      userProfile = { plan_tier: 'pro', subscription_status: 'active' };
-      const saved = JSON.parse(localStorage.getItem('porci_demo_data') || '{}');
+    function enterAppLocal(forcePro) {
+      const producerVal = document.getElementById('producerNameInput')?.value.trim();
+      if (producerVal) localStorage.setItem(STORAGE_PRODUCER_KEY, producerVal);
+
+      const unlocked = forcePro || localStorage.getItem(STORAGE_PRO_KEY) === 'true';
+      userProfile = unlocked
+        ? { plan_tier: 'pro', subscription_status: 'active' }
+        : { plan_tier: 'free', subscription_status: 'inactive' };
+
+      const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || localStorage.getItem('porci_demo_data') || '{}');
       farms = saved.farms || [];
       farmInputs = saved.farmInputs || [];
       farmWeighings = saved.farmWeighings || [];
+
       if (!farms.length) {
+        const defaultName = producerVal || 'Granja Principal';
         farms = [{
-          id: 'demo-farm-1', name: 'Agrícola La Reina (Local)', batch_name: 'Banda 01',
+          id: 'farm-1', name: defaultName, batch_name: 'Banda 01',
           weaned_mode: 'direct', direct_weaned_per_batch: 248,
           buy_external_piglets: false, external_piglet_cost: 50, params: getDefaultParams()
         }];
-        farmInputs = getDefaultSeedInputs('demo-farm-1');
-        farmWeighings = getDefaultSeedWeighings('demo-farm-1');
+        farmInputs = getDefaultSeedInputs('farm-1');
+        farmWeighings = getDefaultSeedWeighings('farm-1');
+        persistLocalData();
       }
+
       showApp();
       selectFarm(farms[0].id);
-    }
-
-    async function loadUserData() {
-      const { data: prof } = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
-      if (prof) userProfile = prof;
-      const { data: userFarms } = await supabaseClient.from('farms').select('*').order('created_at', { ascending: true });
-      farms = userFarms || [];
-      if (!farms.length) {
-        const { data: created } = await supabaseClient.from('farms').insert({
-          user_id: currentUser.id, name: 'Mi Granja', batch_name: 'Banda 01',
-          weaned_mode: 'calculated', direct_weaned_per_batch: 200,
-          buy_external_piglets: false, external_piglet_cost: 50, params: getDefaultParams()
-        }).select().single();
-        if (created) {
-          farms = [created];
-          await supabaseClient.from('farm_inputs').insert(getDefaultSeedInputs(created.id).map(({ id, ...r }) => r));
-        }
-      }
-      showApp();
-      if (farms.length) await selectFarm(farms[0].id);
     }
 
     function showApp() {
@@ -1202,9 +1040,9 @@
       document.getElementById('appSection').classList.remove('hidden');
       const isPro = userProfile.plan_tier === 'pro';
       const badge = document.getElementById('planBadge');
-      badge.textContent = demoMode ? 'Modo Local' : (isPro ? 'Plan Pro' : 'Plan Gratis');
+      badge.textContent = isPro ? 'Plan Pro · Sin Internet' : 'Plan Gratis · Sin Internet';
       badge.className = 'badge ' + (isPro ? 'badge-pro' : 'badge-free');
-      if (isPro) document.getElementById('upgradeBtn').classList.add('hidden');
+      document.getElementById('upgradeBtn').classList.toggle('hidden', isPro);
       document.getElementById('cebaProLock').classList.toggle('hidden', isPro);
       document.querySelectorAll('#cebaFieldsWrap input, #cebaFieldsWrap select').forEach(el => { el.disabled = !isPro; });
       document.getElementById('weighProLock')?.classList.toggle('hidden', isPro);
@@ -1216,26 +1054,22 @@
 
     function renderFarmSelector() {
       const sel = document.getElementById('farmSelect');
-      sel.innerHTML = farms.map(f => `<option value="${f.id}">${f.name} — ${f.batch_name || 'Banda'}</option>`).join('');
+      sel.innerHTML = farms.map(f => `<option value="${f.id}">${escapeHtml(f.name)} — ${escapeHtml(f.batch_name || 'Banda')}</option>`).join('');
       if (currentFarm) sel.value = currentFarm.id;
     }
 
-    async function selectFarm(farmId) {
-      if (currentFarm && currentFarm.id !== farmId) await flushSave();
+    function selectFarm(farmId) {
+      if (currentFarm && currentFarm.id !== farmId) flushSave();
       currentFarm = farms.find(f => f.id === farmId);
       if (!currentFarm) return;
       currentFarm.params = { ...getDefaultParams(), ...(currentFarm.params || {}) };
 
-      if (!demoMode && supabaseClient) {
-        const { data: inputs } = await supabaseClient.from('farm_inputs').select('*').eq('farm_id', farmId).order('sort_order', { ascending: true });
-        farmInputs = inputs || [];
-        const { data: weighings } = await supabaseClient.from('farm_weighings').select('*').eq('farm_id', farmId).order('sort_order', { ascending: true });
-        farmWeighings = weighings || [];
-      } else {
-        const saved = JSON.parse(localStorage.getItem('porci_demo_data') || '{}');
-        farmInputs = (saved.farmInputs || []).filter(i => i.farm_id === farmId);
-        farmWeighings = (saved.farmWeighings || []).filter(w => w.farm_id === farmId);
-      }
+      const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || localStorage.getItem('porci_demo_data') || '{}');
+      farmInputs = (saved.farmInputs || []).filter(i => i.farm_id === farmId);
+      farmWeighings = (saved.farmWeighings || []).filter(w => w.farm_id === farmId);
+
+      if (!farmInputs.length) farmInputs = getDefaultSeedInputs(farmId);
+      if (!farmWeighings.length) farmWeighings = getDefaultSeedWeighings(farmId);
 
       setupContactLinks();
       populateForm();
@@ -1244,40 +1078,41 @@
       recalculate();
     }
 
-    async function createNewFarm() {
-      if (userProfile.plan_tier !== 'pro' && farms.length >= 1) { openUpgradeModal(); return; }
-      await flushSave();
-      const name = prompt('Nombre de la granja:', 'Granja Nueva');
-      if (!name) return;
-
-      if (demoMode) {
-        const id = 'demo-' + Date.now();
-        farms.push({ ...JSON.parse(JSON.stringify(currentFarm)), id, name, batch_name: 'Banda 01' });
-        farmInputs = farmInputs.concat(getDefaultSeedInputs(id));
-        farmWeighings = farmWeighings.concat(getDefaultSeedWeighings(id));
-        persistDemo();
-        renderFarmSelector();
-        selectFarm(id);
+    function createNewFarm() {
+      if (userProfile.plan_tier !== 'pro' && farms.length >= 1) {
+        openUpgradeModal();
         return;
       }
+      flushSave();
+      const name = prompt('Nombre de la nueva granja:', 'Granja Nueva');
+      if (!name) return;
 
-      const { data: nf, error } = await supabaseClient.from('farms').insert({
-        user_id: currentUser.id, name, batch_name: 'Banda 01',
-        weaned_mode: currentFarm?.weaned_mode || 'calculated',
-        direct_weaned_per_batch: currentFarm?.direct_weaned_per_batch || 200,
-        buy_external_piglets: false, external_piglet_cost: 50,
-        params: currentFarm?.params || getDefaultParams()
-      }).select().single();
-      if (error) return alert(error.message);
-      await supabaseClient.from('farm_inputs').insert(getDefaultSeedInputs(nf.id).map(({ id, ...r }) => r));
-      farms.push(nf);
+      const id = 'farm-' + Date.now();
+      farms.push({
+        ...JSON.parse(JSON.stringify(currentFarm)),
+        id,
+        name: name.trim(),
+        batch_name: 'Banda 01'
+      });
+
+      const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || '{}');
+      const allInputs = (saved.farmInputs || []).concat(getDefaultSeedInputs(id));
+      const allWeighings = (saved.farmWeighings || []).concat(getDefaultSeedWeighings(id));
+
+      localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify({
+        farms,
+        farmInputs: allInputs,
+        farmWeighings: allWeighings
+      }));
+
       renderFarmSelector();
-      await selectFarm(nf.id);
+      selectFarm(id);
     }
 
     // --- RESPALDO DESCARGABLE Y RESTAURACIÓN EN ARCHIVO .JSON ---
     function downloadFarmBackup() {
       if (!currentFarm) return;
+      flushSave();
       const backupPayload = {
         app: 'PorciCostosPro',
         version: 1,
@@ -1338,36 +1173,12 @@
         currentFarm.external_piglet_cost = Number(data.farm.external_piglet_cost) || 50;
         currentFarm.params = { ...getDefaultParams(), ...(data.farm.params || {}) };
 
-        if (!demoMode && supabaseClient) {
-          await supabaseClient.from('farm_inputs').delete().eq('farm_id', currentFarm.id);
-          const toInsert = data.inputs.map((item, idx) => ({
-            farm_id: currentFarm.id,
-            sort_order: idx,
-            stage: normalizeStage(item.stage),
-            status: item.status || 'executed',
-            category: item.category || 'alimento',
-            name: item.name || 'Insumo',
-            package_cost: Number(item.package_cost) || 0,
-            package_units: Math.max(1, Number(item.package_units) || 1),
-            units_used: Number(item.units_used) || 0,
-            cost_basis: item.cost_basis || 'per_batch_stage',
-            annual_cost: Number(item.annual_cost) || 0,
-            annual_pigs_divisor: Math.max(1, Number(item.annual_pigs_divisor) || 1)
-          }));
-          if (toInsert.length) {
-            const { data: inserted } = await supabaseClient.from('farm_inputs').insert(toInsert).select();
-            farmInputs = inserted || [];
-          } else {
-            farmInputs = [];
-          }
-        } else {
-          farmInputs = data.inputs.map((item, idx) => ({
-            ...item,
-            id: 'inp-' + idx + '-' + Math.random().toString(36).slice(2, 6),
-            farm_id: currentFarm.id,
-            sort_order: idx
-          }));
-        }
+        farmInputs = data.inputs.map((item, idx) => ({
+          ...item,
+          id: 'inp-' + idx + '-' + Math.random().toString(36).slice(2, 6),
+          farm_id: currentFarm.id,
+          sort_order: idx
+        }));
 
         farmWeighings = Array.isArray(data.weighings)
           ? data.weighings.map((w, idx) => ({
@@ -1383,7 +1194,7 @@
         renderInputsTable();
         renderWeighingsTable();
         recalculate();
-        await flushSave();
+        flushSave();
         document.getElementById('saveStatus').textContent = 'Respaldo cargado ✓';
       } catch (err) {
         console.error(err);
@@ -1454,48 +1265,23 @@
     function scheduleSave() {
       document.getElementById('saveStatus').textContent = 'Guardando...';
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(persistChanges, 450);
+      saveTimer = setTimeout(persistLocalData, 350);
     }
 
-    async function flushSave() { clearTimeout(saveTimer); await persistChanges(); }
+    function flushSave() {
+      clearTimeout(saveTimer);
+      persistLocalData();
+    }
 
-    function persistDemo() {
+    function persistLocalData() {
       if (!currentFarm) return;
-      const saved = JSON.parse(localStorage.getItem('porci_demo_data') || '{}');
-      localStorage.setItem('porci_demo_data', JSON.stringify({
+      const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || '{}');
+      localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify({
         farms,
         farmInputs: (saved.farmInputs || []).filter(i => i.farm_id !== currentFarm.id).concat(farmInputs.filter(i => i.farm_id === currentFarm.id)),
         farmWeighings: (saved.farmWeighings || []).filter(w => w.farm_id !== currentFarm.id).concat(farmWeighings.filter(w => w.farm_id === currentFarm.id))
       }));
-    }
-
-    async function persistChanges() {
-      if (!currentFarm) return;
-      if (demoMode) { persistDemo(); document.getElementById('saveStatus').textContent = 'Guardado local ✓'; return; }
-      if (!supabaseClient || !currentUser) return;
-
-      await supabaseClient.from('farms').update({
-        name: currentFarm.name, batch_name: currentFarm.batch_name,
-        weaned_mode: currentFarm.weaned_mode, direct_weaned_per_batch: currentFarm.direct_weaned_per_batch,
-        buy_external_piglets: currentFarm.buy_external_piglets, external_piglet_cost: currentFarm.external_piglet_cost,
-        params: currentFarm.params
-      }).eq('id', currentFarm.id);
-
-      for (let i = 0; i < farmInputs.length; i++) {
-        const item = farmInputs[i];
-        const payload = {
-          farm_id: currentFarm.id, sort_order: i, stage: item.stage, status: item.status || 'executed',
-          category: item.category, name: item.name, package_cost: item.package_cost,
-          package_units: item.package_units, units_used: item.units_used, cost_basis: item.cost_basis,
-          annual_cost: item.annual_cost, annual_pigs_divisor: item.annual_pigs_divisor || 1
-        };
-        if (item.id && !String(item.id).startsWith('inp-')) await supabaseClient.from('farm_inputs').update(payload).eq('id', item.id);
-        else {
-          const { data } = await supabaseClient.from('farm_inputs').insert(payload).select().single();
-          if (data) farmInputs[i] = data;
-        }
-      }
-      document.getElementById('saveStatus').textContent = 'Sincronizado ✓';
+      document.getElementById('saveStatus').textContent = 'Guardado en equipo ✓';
     }
 
     function calcRowSubtotal(item) {
@@ -1540,43 +1326,32 @@
       }).join('');
     }
 
-    async function addInputRow() {
+    function addInputRow() {
       if (!currentFarm) return;
-      const item = {
+      farmInputs.push({
         id: 'inp-' + Date.now(), farm_id: currentFarm.id, sort_order: farmInputs.length,
         stage: 'sitio2_precebo', status: 'executed', category: 'alimento', name: 'Nuevo Insumo',
         package_cost: 30, package_units: 1, units_used: 10, cost_basis: 'per_batch_stage',
         annual_cost: 0, annual_pigs_divisor: 1
-      };
-      if (!demoMode && supabaseClient) {
-        const { id, ...p } = item;
-        const { data } = await supabaseClient.from('farm_inputs').insert(p).select().single();
-        if (data) farmInputs.push(data);
-      } else { farmInputs.push(item); persistDemo(); }
+      });
+      persistLocalData();
       renderInputsTable();
       recalculate();
     }
 
-    async function updateInputItem(idx, field, val) {
+    function updateInputItem(idx, field, val) {
       const item = farmInputs[idx];
       if (!item) return;
       item[field] = val;
       if (field === 'annual_cost' && (parseFloat(val) || 0) > 0) item.cost_basis = 'annual_diluted';
-      if (!demoMode && supabaseClient && item.id && !String(item.id).startsWith('inp-')) {
-        await supabaseClient.from('farm_inputs').update({ [field]: val, cost_basis: item.cost_basis }).eq('id', item.id);
-      }
       renderInputsTable();
       recalculate();
       scheduleSave();
     }
 
-    async function deleteInputRow(idx) {
-      const item = farmInputs[idx];
-      if (!item) return;
+    function deleteInputRow(idx) {
+      if (!farmInputs[idx]) return;
       farmInputs.splice(idx, 1);
-      if (!demoMode && supabaseClient && item.id && !String(item.id).startsWith('inp-')) {
-        await supabaseClient.from('farm_inputs').delete().eq('id', item.id);
-      }
       renderInputsTable();
       recalculate();
       scheduleSave();
@@ -1976,7 +1751,14 @@
 
     const escapeHtml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-    document.addEventListener('DOMContentLoaded', initSupabase);
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedProducer = localStorage.getItem(STORAGE_PRODUCER_KEY);
+      if (savedProducer) {
+        const inp = document.getElementById('producerNameInput');
+        if (inp) inp.value = savedProducer;
+      }
+      setupContactLinks();
+    });
   </script>
 </body>
 </html>
