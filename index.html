@@ -2259,149 +2259,173 @@
     function exportStyledExcel() {
       if (!currentFarm) return;
       const m = getReportMetrics();
-      const farmLabel = (currentFarm.name || 'Granja Sin Nombre').trim();
-      const batchLabel = (currentFarm.batch_name || 'Banda').trim();
-      const dateStr = new Date().toISOString().slice(0, 10);
-
-      if (typeof XLSX === 'undefined') {
-        alert('No se pudo cargar la librería de Excel (.xlsx). Verifica tu conexión para descargar el archivo o usa el botón PDF.');
-        return;
-      }
-
       const filas = obtenerRubrosPorSitio(m);
       const diagnosticosPro = generarDiagnosticoProPorRubro(filas, m);
+      const farmLabel = escapeHtml((currentFarm.name || 'Granja Sin Nombre').trim());
+      const batchLabel = escapeHtml((currentFarm.batch_name || 'Banda').trim());
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const logoSrc = getLogoDataUrl();
+
       const totalS1 = filas.reduce((acc, r) => acc + r.s1, 0);
       const totalS2 = filas.reduce((acc, r) => acc + r.s2, 0);
       const totalS3 = filas.reduce((acc, r) => acc + r.s3, 0);
       const grandTotal = filas.reduce((acc, r) => acc + r.total, 0);
 
-      const wb = XLSX.utils.book_new();
+      const prodCostHighlight = m.isPro
+        ? `Costo kg en pie: $${m.costPerKgPie.toFixed(2)}/kg · Cerdo: $${m.costPerFinishedPig.toFixed(2)} · Desteto: $${m.costPerWeaned.toFixed(2)}`
+        : `Costo lechón desteto: $${m.costPerWeaned.toFixed(2)} · Total Sitio 1: $${m.totalSitio1.toFixed(2)}`;
 
-      const summaryRows = [
-        ['GANADERO INTELIGENTE — IDENTIDAD Y ESTRUCTURA DE COSTOS POR SITIO', '', '', '', '', '', ''],
-        ['REPORTE DE COSTOS PORCINOS — PORCICOSTOS', '', '', '', `Fecha: ${dateStr}`, `Plan: ${m.isPro ? 'Pro' : 'Gratis'}`, ''],
-        ['Granja:', farmLabel, 'Banda:', batchLabel, '', '', ''],
-        ['', '', '', '', '', '', ''],
-        ['INDICADORES DESTACADOS', 'VALOR', 'DETALLE', '', '', '', ''],
-        [
-          'COSTO DE PRODUCCIÓN (DESTETO / KG EN PIE)',
-          m.isPro ? Number(m.costPerKgPie.toFixed(2)) : Number(m.costPerWeaned.toFixed(2)),
-          m.isPro
-            ? `$${m.costPerKgPie.toFixed(2)}/kg en pie · Cerdo: $${m.costPerFinishedPig.toFixed(2)} · Desteto: $${m.costPerWeaned.toFixed(2)}`
-            : `$${m.costPerWeaned.toFixed(2)} por lechón destetado · Total Sitio 1: $${m.totalSitio1.toFixed(2)}`,
-          '', '', '', ''
-        ],
-        [
-          'MARGEN DE GANANCIA / RESULTADO',
-          m.marginDisplay.hasValue ? m.marginDisplay.perUnitText : 'Sin referencia',
-          m.marginDisplay.hasValue
-            ? `${m.marginDisplay.label}: ${m.marginDisplay.perUnitText} (${m.marginDisplay.pctText}) · Banda: ${m.marginDisplay.batchText}`
-            : 'Define margen o precio de referencia para calcular margen',
-          '', '', '', ''
-        ],
-        ['', '', '', '', '', '', ''],
-        ['RESUMEN POR RUBRO Y SITIO (DATOS PARA GRÁFICA HORIZONTAL)', 'Sitio 1 ($)', 'Sitio 2 ($)', 'Sitio 3 ($)', 'Total ($)', '% Participación', 'Mayor Sitio']
-      ];
+      const marginText = m.marginDisplay.hasValue
+        ? `${m.marginDisplay.label}: ${m.marginDisplay.perUnitText} (${m.marginDisplay.pctText})`
+        : 'Margen de ganancia: Sin precio de referencia';
 
-      filas.forEach(r => {
-        const pct = grandTotal > 0 ? Number((r.total / grandTotal).toFixed(4)) : 0;
-        summaryRows.push([r.label, r.s1, r.s2, r.s3, r.total, pct, r.mayorSitio]);
-      });
+      const proHeaders = m.isPro
+        ? '<th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Sitio 2 ($)</th><th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Sitio 3 ($)</th>'
+        : '';
+      const proTotalCols = m.isPro
+        ? `<td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">$${totalS2.toFixed(2)}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">$${totalS3.toFixed(2)}</td>`
+        : '';
 
-      summaryRows.push([
-        'TOTAL COSTOS',
-        Number(totalS1.toFixed(2)),
-        Number(totalS2.toFixed(2)),
-        Number(totalS3.toFixed(2)),
-        Number(grandTotal.toFixed(2)),
-        1,
-        m.isPro ? (totalS3 >= totalS1 && totalS3 >= totalS2 ? 'Sitio 3' : (totalS1 >= totalS2 ? 'Sitio 1' : 'Sitio 2')) : 'Sitio 1'
-      ]);
+      const rowsHtml = filas.map(r => {
+        const pct = grandTotal > 0 ? ((r.total / grandTotal) * 100).toFixed(1) + '%' : '0.0%';
+        const proCells = m.isPro
+          ? `<td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">$${r.s2.toFixed(2)}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">$${r.s3.toFixed(2)}</td>`
+          : '';
+        return `<tr>
+          <td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;">${escapeHtml(r.label)}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">$${r.s1.toFixed(2)}</td>
+          ${proCells}
+          <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;font-weight:bold;">$${r.total.toFixed(2)}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">${pct}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;background:#fef3c7;color:#92400e;font-weight:bold;">${escapeHtml(r.mayorSitio)}</td>
+        </tr>`;
+      }).join('');
 
-      summaryRows.push(['', '', '', '', '', '', '']);
-      summaryRows.push(['Marca de agua / Sello:', 'GANADERO INTELIGENTE', 'Logo:', './logo.png', 'PorciCostos', '', '']);
-
-      const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-      wsSummary['!cols'] = [{ wch: 44 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 16 }, { wch: 16 }];
-
-      const titleFill = { patternType: 'solid', fgColor: { rgb: '14532D' } };
-      const titleFont = { name: 'Calibri', sz: 12, bold: true, color: { rgb: 'FFFFFF' } };
-      const costFill = { patternType: 'solid', fgColor: { rgb: 'FEF3C7' } };
-      const costFont = { name: 'Calibri', sz: 11, bold: true, color: { rgb: '78350F' } };
-      const marginPosFill = { patternType: 'solid', fgColor: { rgb: 'DCFCE7' } };
-      const marginPosFont = { name: 'Calibri', sz: 11, bold: true, color: { rgb: '14532D' } };
-      const marginNegFill = { patternType: 'solid', fgColor: { rgb: 'FEE2E2' } };
-      const marginNegFont = { name: 'Calibri', sz: 11, bold: true, color: { rgb: '991B1B' } };
-      const watermarkFont = { name: 'Calibri', sz: 10, italic: true, color: { rgb: '64748B' } };
-
-      ['A1', 'B1', 'C1', 'D1', 'E1', 'F1', 'G1'].forEach(ref => {
-        if (wsSummary[ref]) wsSummary[ref].s = { fill: titleFill, font: titleFont };
-      });
-
-      ['A6', 'B6', 'C6'].forEach(ref => {
-        if (wsSummary[ref]) wsSummary[ref].s = { fill: costFill, font: costFont };
-      });
-
-      const mFill = !m.marginDisplay.hasValue ? costFill : (m.marginDisplay.isPositive ? marginPosFill : marginNegFill);
-      const mFont = !m.marginDisplay.hasValue ? costFont : (m.marginDisplay.isPositive ? marginPosFont : marginNegFont);
-      ['A7', 'B7', 'C7'].forEach(ref => {
-        if (wsSummary[ref]) wsSummary[ref].s = { fill: mFill, font: mFont };
-      });
-
-      const lastRowIdx = summaryRows.length;
-      ['A', 'B', 'C', 'D', 'E', 'F', 'G'].forEach(col => {
-        const cellRef = `${col}${lastRowIdx}`;
-        if (wsSummary[cellRef]) wsSummary[cellRef].s = { font: watermarkFont };
-      });
-
-      XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumen_Sitios');
-
-      if (m.isPro) {
-        const proRows = [
-          ['GANADERO INTELIGENTE — DIAGNÓSTICO Y SUGERENCIAS (CLIENTES PRO)', '', '', '', '', '', '', ''],
-          ['Rubro', 'Mayor Incidencia', 'Sitio 1 ($)', 'Sitio 2 ($)', 'Sitio 3 ($)', 'Total ($)', 'Diagnóstico', 'Sugerencia Pro'],
-          ...diagnosticosPro.map(p => [
-            p.rubro,
-            p.mayorSitio,
-            p.s1,
-            p.s2,
-            p.s3,
-            p.total,
-            p.diagnostico,
-            p.sugerencia
-          ])
-        ];
-        const wsPro = XLSX.utils.aoa_to_sheet(proRows);
-        wsPro['!cols'] = [{ wch: 24 }, { wch: 16 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 44 }, { wch: 48 }];
-        XLSX.utils.book_append_sheet(wb, wsPro, 'Diagnostico_Pro');
-      }
+      const proSectionExcel = m.isPro
+        ? `<br/>
+          <table style="width:100%;border-collapse:collapse;font-family:Calibri,Arial,sans-serif;">
+            <tr>
+              <td colspan="4" style="background:#d97706;color:#ffffff;font-weight:bold;padding:7px;border:1px solid #b45309;">
+                DIAGNÓSTICO Y SUGERENCIAS — ACCESO CLIENTES PRO
+              </td>
+            </tr>
+            <tr>
+              <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Rubro</th>
+              <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Mayor Incidencia</th>
+              <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Diagnóstico</th>
+              <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Sugerencia Pro</th>
+            </tr>
+            ${diagnosticosPro.map(p => `
+              <tr>
+                <td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;background:#f0fdf4;">${escapeHtml(p.rubro)}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;background:#fef3c7;color:#92400e;font-weight:bold;">${escapeHtml(p.mayorSitio)}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;">${escapeHtml(p.diagnostico)}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;">${escapeHtml(p.sugerencia)}</td>
+              </tr>
+            `).join('')}
+          </table>`
+        : '';
 
       const filteredInputs = farmInputs.filter(i => m.isPro || normalizeStage(i.stage) === 'sitio1_desteto');
-      const detailRows = [
-        ['GANADERO INTELIGENTE — DETALLE DE COSTOS', '', '', '', '', '', '', ''],
-        ['Etapa', 'Tipo', 'Rubro', 'Concepto', 'Costo Envase ($)', 'Dosis/Und Env.', 'Cant. Usada / Div.', 'Subtotal ($)']
-      ];
+      const detailRowsHtml = filteredInputs.length
+        ? filteredInputs.map(i => `
+            <tr>
+              <td style="border:1px solid #cbd5e1;padding:6px;">${escapeHtml(normalizeStage(i.stage))}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;">${isFixedItem(i) ? 'Fijo / MO' : escapeHtml(i.category)}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;">${escapeHtml(i.name || 'Sin concepto')}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">$${calcRowSubtotal(i).toFixed(2)}</td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="4" style="border:1px solid #cbd5e1;padding:6px;text-align:center;color:#64748b;">Sin ítems registrados</td></tr>`;
 
-      filteredInputs.forEach(item => {
-        const fixed = isFixedItem(item);
-        detailRows.push([
-          normalizeStage(item.stage),
-          fixed ? 'Fijo / MO' : 'Variable',
-          fixed ? 'Mano de Obra / Fijos' : (item.category || 'alimento'),
-          item.name || '',
-          fixed ? Number(item.annual_cost || 0) : Number(item.package_cost || 0),
-          fixed ? 1 : Number(item.package_units || 1),
-          fixed ? Math.max(1, Number(item.annual_pigs_divisor || 1)) : Number(item.units_used || 0),
-          Number(calcRowSubtotal(item).toFixed(2))
-        ]);
-      });
+      const htmlExcel = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8" />
+        </head>
+        <body style="font-family:Calibri,Arial,sans-serif;color:#1e293b;">
+          <table style="width:100%;border-collapse:collapse;">
+            <tr>
+              <td colspan="7" style="background:#14532d;color:#ffffff;font-size:14pt;font-weight:bold;padding:10px;border-bottom:4px solid #d97706;">
+                GANADERO INTELIGENTE · PORCICOSTOS — ESQUEMA GENERAL DE COSTOS
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" style="background:#f8fafc;padding:6px;border:1px solid #cbd5e1;"><strong>Granja:</strong> ${farmTitle}</td>
+              <td colspan="2" style="background:#f8fafc;padding:6px;border:1px solid #cbd5e1;"><strong>Banda:</strong> ${batchTitle}</td>
+              <td colspan="2" style="background:#f8fafc;padding:6px;border:1px solid #cbd5e1;"><strong>Fecha:</strong> ${dateStr}</td>
+              <td style="background:#f8fafc;padding:6px;border:1px solid #cbd5e1;"><strong>Plan:</strong> ${m.isPro ? 'Pro' : 'Gratis'}</td>
+            </tr>
+            <tr>
+              <td colspan="3" style="background:#fef3c7;color:#78350f;font-weight:bold;padding:8px;border:1px solid #d97706;">
+                ${escapeHtml(prodCostHighlight)}
+              </td>
+              <td colspan="4" style="background:#dcfce7;color:#14532d;font-weight:bold;padding:8px;border:1px solid #16a34a;">
+                ${escapeHtml(marginText)}
+              </td>
+            </tr>
+          </table>
 
-      const wsDetail = XLSX.utils.aoa_to_sheet(detailRows);
-      wsDetail['!cols'] = [{ wch: 16 }, { wch: 12 }, { wch: 20 }, { wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 15 }];
-      XLSX.utils.book_append_sheet(wb, wsDetail, 'Detalle_Insumos');
+          <br/>
 
-      const safeName = (farmLabel.toLowerCase().replace(/[^a-z0-9]+/gi, '_')) || 'granja';
-      XLSX.writeFile(wb, `Ganadero_Inteligente_${safeName}_${dateStr}.xlsx`);
+          <table style="width:100%;border-collapse:collapse;">
+            <thead>
+              <tr>
+                <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Rubro</th>
+                <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Sitio 1 ($)</th>
+                ${proHeaders}
+                <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Total ($)</th>
+                <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">% Costo</th>
+                <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Mayor Sitio</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+              <tr style="background:#dcfce7;color:#14532d;font-weight:bold;">
+                <td style="border:2px solid #14532d;padding:7px;">TOTAL COSTOS</td>
+                <td style="border:2px solid #14532d;padding:7px;text-align:right;">$${totalS1.toFixed(2)}</td>
+                ${proTotalCols}
+                <td style="border:2px solid #14532d;padding:7px;text-align:right;">$${grandTotal.toFixed(2)}</td>
+                <td style="border:2px solid #14532d;padding:7px;text-align:right;">100.0%</td>
+                <td style="border:2px solid #14532d;padding:7px;text-align:center;">${m.isPro ? (totalS3 >= totalS1 && totalS3 >= totalS2 ? 'Sitio 3' : (totalS1 >= totalS2 ? 'Sitio 1' : 'Sitio 2')) : 'Sitio 1'}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          ${proSectionExcel}
+
+          <br/>
+
+          <table style="width:100%;border-collapse:collapse;">
+            <thead>
+              <tr>
+                <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Etapa</th>
+                <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Tipo / Rubro</th>
+                <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Concepto</th>
+                <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Subtotal ($)</th>
+              </tr>
+            </thead>
+            <tbody>${detailRowsHtml}</tbody>
+          </table>
+
+          <p style="font-size:10pt;color:#64748b;margin-top:10px;">
+            Identidad oficial: <strong>Ganadero Inteligente</strong> · Logo: ${escapeHtml(logoSrc.slice(0, 45))}
+          </p>
+        </body>
+        </html>`;
+
+      const blob = new Blob([htmlExcel], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeName = ((currentFarm.name || 'granja').toLowerCase().replace(/[^a-z0-9]+/gi, '_')) || 'granja';
+      a.href = url;
+      a.download = `Ganadero_Inteligente_${safeName}_${dateStr}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
 
     const escapeHtml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
