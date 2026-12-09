@@ -200,15 +200,69 @@
       border-radius: var(--radius);
       border: 1px solid var(--border);
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 0.75rem;
       margin-bottom: 1rem;
     }
 
+    .farm-bar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
     .farm-controls { display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap; }
-    .farm-controls select, .farm-controls input { width: auto; min-width: 175px; }
+    .farm-controls select, .farm-controls input { width: auto; min-width: 165px; }
+
+    .band-schedule-bar {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--primary);
+      border-radius: 8px;
+      padding: 0.6rem 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+
+    .band-fields {
+      display: flex;
+      gap: 0.6rem;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .band-field {
+      min-width: 130px;
+      max-width: 155px;
+    }
+
+    .band-field label {
+      font-size: 0.72rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .band-field input {
+      padding: 0.36rem 0.55rem;
+      font-size: 0.84rem;
+    }
+
+    .band-summary-pill {
+      font-size: 0.78rem;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 0.38rem 0.7rem;
+      border-radius: 6px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
 
     .kpi-grid {
       display: grid;
@@ -318,8 +372,15 @@
       border-left-color: var(--danger);
     }
 
+    .sub-box.capex {
+      background: #fffbeb;
+      border-color: #fde68a;
+      border-left-color: var(--accent);
+    }
+
     .sub-box h4 { font-size: 0.9rem; margin-bottom: 0.55rem; color: var(--primary); }
     .sub-box.mort h4 { color: #991b1b; }
+    .sub-box.capex h4 { color: #92400e; }
 
     .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.7rem; }
 
@@ -331,9 +392,11 @@
     }
 
     .sub-box.mort .stat-card { border-color: #fee2e2; }
+    .sub-box.capex .stat-card { border-color: #fde68a; }
     .stat-card small { display: block; font-size: 0.7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
     .stat-card strong { display: block; font-size: 1.15rem; margin: 0.1rem 0; }
     .sub-box.mort .stat-card strong { color: #991b1b; }
+    .sub-box.capex .stat-card strong { color: #92400e; }
     .stat-card span { font-size: 0.75rem; color: #475569; }
 
     .diag-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.85rem; }
@@ -479,28 +542,55 @@
     </header>
 
     <div class="container">
-      <!-- BARRA DE GRANJA Y RESPALDO -->
+      <!-- BARRA DE GRANJA, PROGRAMACIÓN DE BANDAS Y RESPALDO -->
       <div class="farm-bar">
-        <div class="farm-controls">
-          <div>
-            <label for="farmSelect">Granja</label>
-            <select id="farmSelect" onchange="selectFarm(this.value)"></select>
+        <div class="farm-bar-top">
+          <div class="farm-controls">
+            <div>
+              <label for="farmSelect">Granja</label>
+              <select id="farmSelect" onchange="selectFarm(this.value)"></select>
+            </div>
+            <div>
+              <label for="farmNameInput">Nombre</label>
+              <input type="text" id="farmNameInput" onchange="updateFarmMeta()" />
+            </div>
+            <div>
+              <label for="batchNameInput">Banda</label>
+              <input type="text" id="batchNameInput" onchange="updateFarmMeta()" />
+            </div>
           </div>
-          <div>
-            <label for="farmNameInput">Nombre</label>
-            <input type="text" id="farmNameInput" onchange="updateFarmMeta()" />
-          </div>
-          <div>
-            <label for="batchNameInput">Banda</label>
-            <input type="text" id="batchNameInput" onchange="updateFarmMeta()" />
+          <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn-secondary btn-sm" onclick="downloadFarmBackup()">Descargar Respaldo</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="triggerBackupRestore()">Cargar Respaldo</button>
+            <input type="file" id="backupFileInput" accept=".json,application/json" class="hidden" onchange="handleBackupFile(event)" />
+            <button type="button" class="btn-secondary btn-sm" onclick="flushSave()">Guardar</button>
+            <button type="button" class="btn-primary btn-sm" onclick="createNewFarm()">+ Nueva Granja</button>
           </div>
         </div>
-        <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
-          <button type="button" class="btn-secondary btn-sm" onclick="downloadFarmBackup()">Descargar Respaldo</button>
-          <button type="button" class="btn-secondary btn-sm" onclick="triggerBackupRestore()">Cargar Respaldo</button>
-          <input type="file" id="backupFileInput" accept=".json,application/json" class="hidden" onchange="handleBackupFile(event)" />
-          <button type="button" class="btn-secondary btn-sm" onclick="flushSave()">Guardar</button>
-          <button type="button" class="btn-primary btn-sm" onclick="createNewFarm()">+ Nueva Granja</button>
+
+        <!-- PROGRAMACIÓN DE BANDAS DE LA GRANJA -->
+        <div class="band-schedule-bar">
+          <div class="band-fields">
+            <div class="band-field">
+              <label for="p_poblacion_hembras">Población Hembras</label>
+              <input type="number" step="1" min="0" id="p_poblacion_hembras" oninput="onBandScheduleInput('population')" onblur="validateFieldOnBlur('p_poblacion_hembras')" />
+              <small id="alert_p_poblacion_hembras" class="field-alert hidden"></small>
+            </div>
+            <div class="band-field">
+              <label for="p_num_bandas">N.º de Bandas</label>
+              <input type="number" step="1" min="0" id="p_num_bandas" oninput="onBandScheduleInput('bands')" onblur="validateFieldOnBlur('p_num_bandas')" />
+              <small id="alert_p_num_bandas" class="field-alert hidden"></small>
+            </div>
+            <div class="band-field">
+              <label for="p_cerdas_por_banda">Cerdas / Banda</label>
+              <input type="number" step="0.1" min="0" id="p_cerdas_por_banda" oninput="onBandScheduleInput('per_band')" onblur="validateFieldOnBlur('p_cerdas_por_banda')" />
+              <small id="alert_p_cerdas_por_banda" class="field-alert hidden"></small>
+            </div>
+          </div>
+          <div class="band-summary-pill">
+            <span id="bandScheduleSummary">Define población de hembras y N.º de bandas para ver la programación.</span>
+            <button type="button" id="applyBandToS1Btn" class="btn-primary btn-sm hidden" onclick="applyCerdasBandaToSitio1()">Aplicar a Madres S1</button>
+          </div>
         </div>
       </div>
 
@@ -669,6 +759,11 @@
               <label for="p_peso_salida_sitio2_kg">Peso Salida Sitio 2 (kg)</label>
               <input type="number" step="0.5" id="p_peso_salida_sitio2_kg" oninput="onParamInput()" onblur="validateFieldOnBlur('p_peso_salida_sitio2_kg')" />
               <small id="alert_p_peso_salida_sitio2_kg" class="field-alert hidden"></small>
+            </div>
+            <div class="form-group">
+              <label for="p_duracion_precebo_dias">Duración Precebo S2 (días)</label>
+              <input type="number" step="1" id="p_duracion_precebo_dias" oninput="onParamInput()" onblur="validateFieldOnBlur('p_duracion_precebo_dias')" />
+              <small id="alert_p_duracion_precebo_dias" class="field-alert hidden"></small>
             </div>
             <div class="form-group">
               <label for="p_mortalidad_sitio2_pct">Mortalidad Sitio 2 (%)</label>
@@ -841,7 +936,7 @@
       <div id="tab-resumen" class="panel hidden">
         <h3 id="summaryTitleText">Resumen de Costos · Sitio 1</h3>
         <div id="summaryProNotice" class="pro-lock hidden" style="margin-bottom:1rem;">
-          Estás viendo el resumen de <strong>Sitio 1</strong> del Plan Gratis. Activa el <strong>Plan Pro</strong> para ver el desglose y comparativo de <strong>Sitio 2</strong> y <strong>Sitio 3</strong>.
+          Estás viendo el resumen de <strong>Sitio 1</strong> del Plan Gratis. Activa el <strong>Plan Pro</strong> para ver el desglose de <strong>Sitio 2</strong>, <strong>Sitio 3</strong> y el <strong>Capital de Arranque hasta la 1.ª Venta</strong>.
           <br /><br />
           <button class="btn-pro btn-sm" onclick="openUpgradeModal()">Activar Plan Pro</button>
         </div>
@@ -862,6 +957,36 @@
               </thead>
               <tbody id="summaryTableBody"></tbody>
             </table>
+          </div>
+        </div>
+
+        <!-- CAPITAL DE ARRANQUE HASTA PRIMERA VENTA (SOLO PRO) -->
+        <div id="startupCapitalBox" class="sub-box capex hidden">
+          <h4>Proyección de Capital Necesario hasta la Primera Venta de Cerdos Gordos (Plan Pro)</h4>
+          <p class="hint" style="margin-bottom:0.7rem;" id="startupCapitalFormulaHint">
+            Calcula el flujo acumulado que debes financiar desde la cubrición inicial hasta cobrar el primer lote terminado, considerando las bandas paralelas que entran antes del primer ingreso.
+          </p>
+          <div class="stat-grid">
+            <div class="stat-card">
+              <small>Tiempo hasta 1.ª Venta</small>
+              <strong id="capexTimeToSale">0 días (0.0 meses)</strong>
+              <span id="capexTimeBreakdown">Gestación + Lactancia + Precebo + Ceba.</span>
+            </div>
+            <div class="stat-card">
+              <small>Inversión Inicial Pie de Cría</small>
+              <strong id="capexHerdCost">$0.00</strong>
+              <span id="capexHerdDetail">0 hembras × $0.00/cerda.</span>
+            </div>
+            <div class="stat-card">
+              <small>Capital Operativo en Curso</small>
+              <strong id="capexWorkingCost">$0.00</strong>
+              <span id="capexWorkingDetail">Bandas acumuladas antes del 1.er cobro.</span>
+            </div>
+            <div class="stat-card">
+              <small>Total Capital Requerido</small>
+              <strong id="capexTotalRequired">$0.00</strong>
+              <span id="capexIngresosFirstSale">1.ª venta est.: $0.00</span>
+            </div>
           </div>
         </div>
       </div>
@@ -941,7 +1066,7 @@
     <div class="modal">
       <h3 style="margin-bottom:0.35rem; color:var(--accent);">Activar PorciCostos Pro ($12/mes)</h3>
       <p style="font-size:0.84rem; color:var(--muted); margin-bottom:0.85rem;">
-        Granjas ilimitadas, desbloqueo de Sitio 2 y Sitio 3, cortes semanales/quincenales de peso, simulador de sensibilidad y respaldo en archivo.
+        Granjas ilimitadas, desbloqueo de Sitio 2 y Sitio 3, cortes semanales/quincenales de peso, proyección de capital de arranque hasta 1.ª venta, simulador de sensibilidad y respaldo en archivo.
       </p>
 
       <div class="form-group">
@@ -1051,6 +1176,24 @@
       const p = currentFarm.params || {};
 
       switch (fieldId) {
+        case 'p_poblacion_hembras':
+          if (!Number.isNaN(val) && val < 0) return setFieldAlert(fieldId, 'No puede ser negativa.', 'error');
+          if (val > 0 && (parseFloat(p.num_bandas) || 0) <= 0) {
+            setFieldAlert('p_num_bandas', 'Indica N.º de bandas para dividir el hato.', 'warn');
+          }
+          return setFieldAlert(fieldId, '');
+
+        case 'p_num_bandas':
+          if (!Number.isNaN(val) && val < 0) return setFieldAlert(fieldId, 'No puede ser negativo.', 'error');
+          if ((parseFloat(p.poblacion_hembras) || 0) > 0 && isEmptyOrZero) {
+            return setFieldAlert(fieldId, 'Falta N.º de bandas.', 'error');
+          }
+          return setFieldAlert(fieldId, '');
+
+        case 'p_cerdas_por_banda':
+          if (!Number.isNaN(val) && val < 0) return setFieldAlert(fieldId, 'No puede ser negativo.', 'error');
+          return setFieldAlert(fieldId, '');
+
         case 'p_madres':
           if (isEmptyOrZero) return setFieldAlert(fieldId, 'Falta indicar madres en banda.', 'error');
           if (val < 5) return setFieldAlert(fieldId, 'Revisa: pocas madres en banda.', 'warn');
@@ -1127,6 +1270,11 @@
           return setFieldAlert(fieldId, '');
         }
 
+        case 'p_duracion_precebo_dias':
+          if (!Number.isNaN(val) && val < 0) return setFieldAlert(fieldId, 'No puede ser negativa.', 'error');
+          if (val > 0 && (val < 21 || val > 70)) return setFieldAlert(fieldId, 'Referencia precebo: 35–49 días.', 'warn');
+          return setFieldAlert(fieldId, '');
+
         case 'p_mortalidad_sitio2_pct':
           if (raw === '' || Number.isNaN(val) || val < 0 || val > 100) {
             return setFieldAlert(fieldId, 'Ingresa mortalidad S2 entre 0% y 100%.', 'error');
@@ -1184,6 +1332,87 @@
 
         default:
           return setFieldAlert(fieldId, '');
+      }
+    }
+
+    function onBandScheduleInput(source) {
+      if (!currentFarm) return;
+      const p = currentFarm.params;
+      const popEl = document.getElementById('p_poblacion_hembras');
+      const bandsEl = document.getElementById('p_num_bandas');
+      const perBandEl = document.getElementById('p_cerdas_por_banda');
+
+      let pop = Math.max(0, parseFloat(popEl?.value) || 0);
+      let bands = Math.max(0, parseFloat(bandsEl?.value) || 0);
+      let perBand = Math.max(0, parseFloat(perBandEl?.value) || 0);
+
+      if (source === 'population' || source === 'bands') {
+        if (pop > 0 && bands > 0) {
+          perBand = Number((pop / bands).toFixed(1));
+          if (perBandEl) perBandEl.value = perBand;
+        }
+      } else if (source === 'per_band') {
+        if (perBand > 0 && bands > 0) {
+          pop = Math.round(perBand * bands);
+          if (popEl) popEl.value = pop;
+        } else if (perBand > 0 && pop > 0) {
+          bands = Math.max(1, Math.round(pop / perBand));
+          if (bandsEl) bandsEl.value = bands;
+        }
+      }
+
+      p.poblacion_hembras = pop;
+      p.num_bandas = bands;
+      p.cerdas_por_banda = perBand;
+
+      renderBandScheduleSummary();
+      recalculate();
+      scheduleSave();
+    }
+
+    function applyCerdasBandaToSitio1() {
+      if (!currentFarm) return;
+      const perBand = Math.max(0, parseFloat(currentFarm.params.cerdas_por_banda) || 0);
+      if (perBand <= 0) return;
+      currentFarm.params.madres = perBand;
+      const madresEl = document.getElementById('p_madres');
+      if (madresEl) madresEl.value = perBand;
+      validateFieldOnBlur('p_madres');
+      renderBandScheduleSummary();
+      recalculate();
+      scheduleSave();
+    }
+
+    function renderBandScheduleSummary() {
+      if (!currentFarm) return;
+      const p = currentFarm.params;
+      const pop = Math.max(0, parseFloat(p.poblacion_hembras) || 0);
+      const bands = Math.max(0, parseFloat(p.num_bandas) || 0);
+      const perBand = Math.max(0, parseFloat(p.cerdas_por_banda) || 0);
+      const summaryEl = document.getElementById('bandScheduleSummary');
+      const applyBtn = document.getElementById('applyBandToS1Btn');
+
+      if (!summaryEl) return;
+
+      if (pop <= 0 && bands <= 0 && perBand <= 0) {
+        summaryEl.textContent = 'Define población de hembras y N.º de bandas para ver la programación.';
+        applyBtn?.classList.add('hidden');
+        return;
+      }
+
+      const cicloDias = (p.gestacion_dias || 0) + (p.lactancia_dias || 0) + (p.idc_dias || 0);
+      const ritmoDias = (cicloDias > 0 && bands > 0) ? (cicloDias / bands) : (bands > 0 ? (147 / bands) : 0);
+      const partosSemanales = ritmoDias > 0 && perBand > 0 ? (perBand / (ritmoDias / 7)) : 0;
+
+      const ritmoTxt = ritmoDias > 0
+        ? ` · Intervalo entre bandas: ~${ritmoDias.toFixed(0)} d (~${partosSemanales.toFixed(1)} partos/sem.)`
+        : '';
+
+      summaryEl.textContent = `Hato: ${pop.toFixed(0)} hembras | ${bands.toFixed(0)} bandas × ${perBand.toFixed(1)} cerdas/banda${ritmoTxt}`;
+
+      if (applyBtn) {
+        const diffMadres = Math.abs((parseFloat(p.madres) || 0) - perBand) > 0.05;
+        applyBtn.classList.toggle('hidden', !(perBand > 0 && diffMadres));
       }
     }
 
@@ -1264,11 +1493,13 @@
 
     function getBlankParams() {
       return {
+        poblacion_hembras: 0, num_bandas: 0, cerdas_por_banda: 0,
         madres: 0, gestacion_dias: 0, lactancia_dias: 0, idc_dias: 0,
         vida_util_partos: 0, nacidos_vivos: 0, mortalidad_lactancia: 0,
         tasa_paricion: 0, valor_cerda: 0, peso_descarte_kg: 0,
         precio_descarte_kg: 0, otros_insumos_pct: 0, margen_desteto_pct: 0,
-        peso_destete_kg: 0, peso_salida_sitio2_kg: 0, mortalidad_sitio2_pct: 0,
+        peso_destete_kg: 0, peso_salida_sitio2_kg: 0, duracion_precebo_dias: 42,
+        mortalidad_sitio2_pct: 0,
         peso_salida_kg: 0, mortalidad_ceba_pct: 0, duracion_ceba_sem: 0,
         semana_baja_eval: 0, alimento_ceba_kg: 0, margen_pie_pct: 0,
         precio_mercado_kg_pie: 0
@@ -1339,6 +1570,7 @@
         : 'Costos Variables, Fijos y Mano de Obra (Sitio 1)';
 
       document.getElementById('summaryProNotice').classList.toggle('hidden', isPro);
+      document.getElementById('startupCapitalBox').classList.toggle('hidden', !isPro);
       document.getElementById('summaryTitleText').textContent = isPro
         ? 'Resumen por Etapa: Sitio 1 vs. Sitio 2 vs. Sitio 3'
         : 'Resumen de Costos · Sitio 1 (Plan Gratis)';
@@ -1376,6 +1608,7 @@
       clearAllFieldAlerts();
       setupContactLinks();
       populateForm();
+      renderBandScheduleSummary();
       renderInputsTables();
       renderWeighingsTable();
       recalculate();
@@ -1486,6 +1719,7 @@
         clearAllFieldAlerts();
         renderFarmSelector();
         populateForm();
+        renderBandScheduleSummary();
         renderInputsTables();
         renderWeighingsTable();
         recalculate();
@@ -1546,6 +1780,7 @@
         currentFarm.params[k] = parseFloat(el.value) || 0;
       });
       toggleExternalPiglet();
+      renderBandScheduleSummary();
       renderWeighingsTable();
       recalculate();
       scheduleSave();
@@ -1950,6 +2185,35 @@
 
       const cashRemainingS1 = Math.max(0, cashPlanS1 * otrosFactor);
 
+      // Cálculo de Capital de Arranque hasta la 1.ª Venta (Plan Pro)
+      const gestDias = p.gestacion_dias > 0 ? p.gestacion_dias : 114;
+      const lactDias = p.lactancia_dias > 0 ? p.lactancia_dias : 21;
+      const preceboDias = (p.duracion_precebo_dias !== undefined && p.duracion_precebo_dias > 0) ? p.duracion_precebo_dias : 42;
+      const cebaDias = (p.duracion_ceba_sem > 0 ? p.duracion_ceba_sem : 16) * 7;
+      const totalDaysToFirstSale = gestDias + lactDias + preceboDias + cebaDias;
+      const totalMonthsToFirstSale = totalDaysToFirstSale / 30.4;
+
+      const totalHerdSows = (p.poblacion_hembras > 0) ? p.poblacion_hembras : madres;
+      const numBandsActive = Math.max(1, p.num_bandas > 0 ? p.num_bandas : 1);
+      const herdPurchaseCapex = isExternalPiglet ? 0 : (totalHerdSows * (p.valor_cerda || 0));
+
+      const cycleIntervalDays = (cicloDias > 0 && numBandsActive > 0) ? (cicloDias / numBandsActive) : totalDaysToFirstSale;
+      const overlappingBatchesBeforeFirstSale = cycleIntervalDays > 0
+        ? Math.max(1, Math.ceil(totalDaysToFirstSale / cycleIntervalDays))
+        : 1;
+
+      const opCostOneFullBatch = isExternalPiglet
+        ? (pigletBatchCost + totalSitio2Stage + totalSitio3Stage)
+        : (Math.max(0, totalSitio1 - deprecSitio1 * otrosFactor) + totalSitio2Stage + totalSitio3Stage);
+
+      // Factor de avance promedio (~0.62) de las bandas sucesivas que entran antes del primer cobro
+      const workingCapitalBatches = overlappingBatchesBeforeFirstSale <= 1
+        ? opCostOneFullBatch
+        : opCostOneFullBatch * (1 + (overlappingBatchesBeforeFirstSale - 1) * 0.62);
+
+      const totalStartupCapital = isPro ? (herdPurchaseCapex + workingCapitalBatches) : 0;
+      const firstSaleRevenueEst = isPro && refPrice > 0 ? (pigsSold * exitWeight * refPrice) : (pigsSold * exitWeight * suggestedKgPiePrice);
+
       const insights = [];
       if (!isPro) {
         insights.push({
@@ -1987,7 +2251,9 @@
         costPerKgPie, suggestedKgPiePrice, totalWeeksS3, evalWeek, lossAtS2Avg,
         lossAtEvalWeek, burnedMortalityCapital, refPrice, hasMarketRef, marketDiffPerKg,
         marketMarginPct, profitPerPigMarket, profitBatchMarket, marginDisplay,
-        cashRemainingS1, totals, deprecSitio1, insights
+        cashRemainingS1, totals, deprecSitio1, insights,
+        totalDaysToFirstSale, totalMonthsToFirstSale, totalHerdSows, herdPurchaseCapex,
+        overlappingBatchesBeforeFirstSale, workingCapitalBatches, totalStartupCapital, firstSaleRevenueEst
       };
     }
 
@@ -2058,6 +2324,18 @@
         document.getElementById('mortWeekDetail').textContent = `Avance ${m.evalWeek}/${m.totalWeeksS3} sem. en ceba.`;
         document.getElementById('mortTotalBurned').textContent = `$${m.burnedMortalityCapital.toFixed(2)}`;
         document.getElementById('mortTotalDetail').textContent = `${m.deadS2.toFixed(1)} bajas S2 · ${m.deadS3.toFixed(1)} bajas S3.`;
+
+        // Actualizar tarjeta de Capital de Arranque hasta 1.ª Venta
+        document.getElementById('capexTimeToSale').textContent = `${m.totalDaysToFirstSale.toFixed(0)} días (${m.totalMonthsToFirstSale.toFixed(1)} meses)`;
+        document.getElementById('capexTimeBreakdown').textContent = `${m.overlappingBatchesBeforeFirstSale} banda(s) en marcha antes del 1.er cobro.`;
+        document.getElementById('capexHerdCost').textContent = `$${m.herdPurchaseCapex.toFixed(2)}`;
+        document.getElementById('capexHerdDetail').textContent = m.isExternalPiglet
+          ? 'Modo compra externa de lechón.'
+          : `${m.totalHerdSows.toFixed(0)} hembras × $${(currentFarm.params.valor_cerda || 0).toFixed(0)}/cerda.`;
+        document.getElementById('capexWorkingCost').textContent = `$${m.workingCapitalBatches.toFixed(2)}`;
+        document.getElementById('capexWorkingDetail').textContent = `Flujo operativo S1+S2+S3 hasta 1.ª venta.`;
+        document.getElementById('capexTotalRequired').textContent = `$${m.totalStartupCapital.toFixed(2)}`;
+        document.getElementById('capexIngresosFirstSale').textContent = `Ingreso est. 1.ª venta: $${m.firstSaleRevenueEst.toFixed(2)}`;
       }
 
       updateSummaryAndChart(m.totals, m.deprecSitio1, m);
@@ -2289,7 +2567,11 @@
 
       const proBlockHtml = m.isPro
         ? `<div class="pro-box">
-            <h3>Diagnóstico y Sugerencias por Sitio (Clientes Pro)</h3>
+            <h3>Capital de Arranque y Diagnóstico por Sitio (Clientes Pro)</h3>
+            <div class="pro-item">
+              <div class="pro-item-title">Capital Requerido hasta 1.ª Venta (${m.totalDaysToFirstSale.toFixed(0)} días / ${m.totalMonthsToFirstSale.toFixed(1)} meses): <span>$${m.totalStartupCapital.toFixed(2)}</span></div>
+              <div>Pie de cría (${m.totalHerdSows.toFixed(0)} hembras): <strong>$${m.herdPurchaseCapex.toFixed(2)}</strong> · Capital operativo en curso (${m.overlappingBatchesBeforeFirstSale} banda(s)): <strong>$${m.workingCapitalBatches.toFixed(2)}</strong></div>
+            </div>
             ${diagnosticosPro.map(item => `
               <div class="pro-item">
                 <div class="pro-item-title">${escapeHtml(item.rubro)} · Mayor incidencia: <span>${escapeHtml(item.mayorSitio)}</span></div>
@@ -2299,7 +2581,7 @@
             `).join('')}
           </div>`
         : `<div class="pro-locked">
-            <strong>Diagnóstico y Sugerencias para Clientes Pro:</strong> Activa el Plan Pro para ver el desglose comparativo de Sitio 2 y Sitio 3 y recomendaciones específicas por rubro.
+            <strong>Diagnóstico y Capital de Arranque para Clientes Pro:</strong> Activa el Plan Pro para ver el desglose comparativo de Sitio 2 y Sitio 3 y el capital necesario hasta la primera venta.
           </div>`;
 
       const chartPayload = JSON.stringify({
@@ -2571,8 +2853,14 @@
             <table style="width:100%;border-collapse:collapse;font-family:Calibri,Arial,sans-serif;">
               <tr>
                 <td colspan="4" style="background:#d97706;color:#ffffff;font-weight:bold;padding:7px;border:1px solid #b45309;">
-                  DIAGNÓSTICO Y SUGERENCIAS — ACCESO CLIENTES PRO
+                  CAPITAL DE ARRANQUE HASTA 1.ª VENTA Y DIAGNÓSTICO — CLIENTES PRO
                 </td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #cbd5e1;padding:6px;background:#fffbeb;"><strong>Tiempo a 1.ª venta:</strong> ${m.totalDaysToFirstSale.toFixed(0)} días (${m.totalMonthsToFirstSale.toFixed(1)} meses)</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;background:#fffbeb;"><strong>Pie de cría:</strong> $${m.herdPurchaseCapex.toFixed(2)}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;background:#fffbeb;"><strong>Capital operativo:</strong> $${m.workingCapitalBatches.toFixed(2)}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;background:#fef3c7;color:#92400e;font-weight:bold;"><strong>Total Capital:</strong> $${m.totalStartupCapital.toFixed(2)}</td>
               </tr>
               <tr>
                 <th style="background:#14532d;color:#ffffff;border:1px solid #cbd5e1;padding:6px;">Rubro</th>
