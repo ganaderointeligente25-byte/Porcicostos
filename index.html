@@ -589,7 +589,7 @@
           </div>
           <div class="band-summary-pill">
             <span id="bandScheduleSummary">Define población de hembras y N.º de bandas para ver la programación.</span>
-            <button type="button" id="applyBandToS1Btn" class="btn-primary btn-sm hidden" onclick="applyCerdasBandaToSitio1()">Aplicar a Madres S1</button>
+            <button type="button" id="applyBandToS1Btn" class="btn-primary btn-sm hidden" onclick="applyCerdasBandaToSitio1()">Resincronizar con S1</button>
           </div>
         </div>
       </div>
@@ -649,7 +649,8 @@
         <div class="grid-3">
           <div class="form-group">
             <label for="p_madres">Madres en Banda</label>
-            <input type="number" step="1" id="p_madres" oninput="onParamInput()" onblur="validateFieldOnBlur('p_madres')" />
+            <input type="number" step="0.1" id="p_madres" oninput="onMadresManualInput()" onblur="validateFieldOnBlur('p_madres')" />
+            <small class="hint" id="madresSyncHint">Se sincroniza automáticamente con Cerdas / Banda.</small>
             <small id="alert_p_madres" class="field-alert hidden"></small>
           </div>
           <div class="form-group">
@@ -1335,6 +1336,24 @@
       }
     }
 
+    function syncMadresWithCerdasBanda(perBand) {
+      if (!currentFarm) return;
+      const cleanVal = Math.max(0, Number(perBand) || 0);
+      currentFarm.params.madres = cleanVal;
+      currentFarm.madres_manual_override = false;
+      const madresEl = document.getElementById('p_madres');
+      if (madresEl) {
+        madresEl.value = cleanVal;
+      }
+      setFieldAlert('p_madres', '');
+      const hintEl = document.getElementById('madresSyncHint');
+      if (hintEl) {
+        hintEl.textContent = cleanVal > 0
+          ? `Sincronizado con Cerdas / Banda (${cleanVal}).`
+          : 'Se sincroniza automáticamente con Cerdas / Banda.';
+      }
+    }
+
     function onBandScheduleInput(source) {
       if (!currentFarm) return;
       const p = currentFarm.params;
@@ -1365,6 +1384,26 @@
       p.num_bandas = bands;
       p.cerdas_por_banda = perBand;
 
+      // Sincroniza automáticamente "Madres en Banda" con "Cerdas / Banda"
+      syncMadresWithCerdasBanda(perBand);
+
+      renderBandScheduleSummary();
+      recalculate();
+      scheduleSave();
+    }
+
+    function onMadresManualInput() {
+      if (!currentFarm) return;
+      const madresEl = document.getElementById('p_madres');
+      const val = Math.max(0, parseFloat(madresEl?.value) || 0);
+      currentFarm.params.madres = val;
+      currentFarm.madres_manual_override = true;
+
+      const hintEl = document.getElementById('madresSyncHint');
+      if (hintEl) {
+        hintEl.textContent = 'Ajuste manual en Sitio 1 (usa el botón superior para resincronizar).';
+      }
+
       renderBandScheduleSummary();
       recalculate();
       scheduleSave();
@@ -1373,11 +1412,7 @@
     function applyCerdasBandaToSitio1() {
       if (!currentFarm) return;
       const perBand = Math.max(0, parseFloat(currentFarm.params.cerdas_por_banda) || 0);
-      if (perBand <= 0) return;
-      currentFarm.params.madres = perBand;
-      const madresEl = document.getElementById('p_madres');
-      if (madresEl) madresEl.value = perBand;
-      validateFieldOnBlur('p_madres');
+      syncMadresWithCerdasBanda(perBand);
       renderBandScheduleSummary();
       recalculate();
       scheduleSave();
@@ -1541,6 +1576,7 @@
           direct_weaned_per_batch: 0,
           buy_external_piglets: false,
           external_piglet_cost: 0,
+          madres_manual_override: false,
           params: getBlankParams()
         }];
         farmInputs = [];
@@ -1630,6 +1666,7 @@
         direct_weaned_per_batch: 0,
         buy_external_piglets: false,
         external_piglet_cost: 0,
+        madres_manual_override: false,
         params: getBlankParams()
       });
       persistLocalData();
@@ -1651,6 +1688,7 @@
           direct_weaned_per_batch: Number(currentFarm.direct_weaned_per_batch) || 0,
           buy_external_piglets: Boolean(currentFarm.buy_external_piglets),
           external_piglet_cost: Number(currentFarm.external_piglet_cost) || 0,
+          madres_manual_override: Boolean(currentFarm.madres_manual_override),
           params: currentFarm.params
         },
         inputs: farmInputs.map(({ id, farm_id, ...rest }) => rest),
@@ -1698,6 +1736,7 @@
         currentFarm.direct_weaned_per_batch = Number(data.farm.direct_weaned_per_batch) || 0;
         currentFarm.buy_external_piglets = Boolean(data.farm.buy_external_piglets);
         currentFarm.external_piglet_cost = Number(data.farm.external_piglet_cost) || 0;
+        currentFarm.madres_manual_override = Boolean(data.farm.madres_manual_override);
         currentFarm.params = { ...getBlankParams(), ...(data.farm.params || {}) };
 
         farmInputs = data.inputs.map((item, idx) => ({
@@ -1751,6 +1790,12 @@
         const el = document.getElementById('p_' + k);
         if (el) el.value = p[k] ?? 0;
       });
+      const hintEl = document.getElementById('madresSyncHint');
+      if (hintEl) {
+        hintEl.textContent = currentFarm.madres_manual_override
+          ? 'Ajuste manual en Sitio 1 (usa el botón superior para resincronizar).'
+          : 'Se sincroniza automáticamente con Cerdas / Banda.';
+      }
       toggleDirectWeaned();
       toggleExternalPiglet();
     }
@@ -1775,6 +1820,7 @@
         currentFarm.external_piglet_cost = parseFloat(document.getElementById('externalPigletInput').value) || 0;
       }
       Object.keys(currentFarm.params).forEach(k => {
+        if (k === 'madres' || k === 'poblacion_hembras' || k === 'num_bandas' || k === 'cerdas_por_banda') return;
         const el = document.getElementById('p_' + k);
         if (!el || el.disabled) return;
         currentFarm.params[k] = parseFloat(el.value) || 0;
@@ -2185,7 +2231,6 @@
 
       const cashRemainingS1 = Math.max(0, cashPlanS1 * otrosFactor);
 
-      // Cálculo de Capital de Arranque hasta la 1.ª Venta (Plan Pro)
       const gestDias = p.gestacion_dias > 0 ? p.gestacion_dias : 114;
       const lactDias = p.lactancia_dias > 0 ? p.lactancia_dias : 21;
       const preceboDias = (p.duracion_precebo_dias !== undefined && p.duracion_precebo_dias > 0) ? p.duracion_precebo_dias : 42;
@@ -2206,7 +2251,6 @@
         ? (pigletBatchCost + totalSitio2Stage + totalSitio3Stage)
         : (Math.max(0, totalSitio1 - deprecSitio1 * otrosFactor) + totalSitio2Stage + totalSitio3Stage);
 
-      // Factor de avance promedio (~0.62) de las bandas sucesivas que entran antes del primer cobro
       const workingCapitalBatches = overlappingBatchesBeforeFirstSale <= 1
         ? opCostOneFullBatch
         : opCostOneFullBatch * (1 + (overlappingBatchesBeforeFirstSale - 1) * 0.62);
@@ -2325,7 +2369,6 @@
         document.getElementById('mortTotalBurned').textContent = `$${m.burnedMortalityCapital.toFixed(2)}`;
         document.getElementById('mortTotalDetail').textContent = `${m.deadS2.toFixed(1)} bajas S2 · ${m.deadS3.toFixed(1)} bajas S3.`;
 
-        // Actualizar tarjeta de Capital de Arranque hasta 1.ª Venta
         document.getElementById('capexTimeToSale').textContent = `${m.totalDaysToFirstSale.toFixed(0)} días (${m.totalMonthsToFirstSale.toFixed(1)} meses)`;
         document.getElementById('capexTimeBreakdown').textContent = `${m.overlappingBatchesBeforeFirstSale} banda(s) en marcha antes del 1.er cobro.`;
         document.getElementById('capexHerdCost').textContent = `$${m.herdPurchaseCapex.toFixed(2)}`;
