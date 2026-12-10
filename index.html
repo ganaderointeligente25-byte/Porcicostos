@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="./logo.png" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #f4f7f5;
@@ -41,7 +42,7 @@
 
     .auth-container {
       max-width: 430px;
-      margin: 3rem auto;
+      margin: 2.5rem auto;
       background: var(--surface);
       padding: 1.9rem;
       border-radius: var(--radius);
@@ -70,7 +71,7 @@
       font-size: 0.88rem;
       color: var(--muted);
       text-align: center;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1.15rem;
     }
 
     .offline-pill {
@@ -379,7 +380,7 @@
       color: #92400e;
     }
 
-    .divider { border: none; border-top: 1px solid var(--border); margin: 1.25rem 0; }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 1.15rem 0; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.1rem; }
 
@@ -510,10 +511,10 @@
 </head>
 <body>
 
-  <!-- PANTALLA DE INICIO LOCAL-FIRST -->
+  <!-- PANTALLA DE INICIO LOCAL-FIRST + CUENTA SUPABASE -->
   <div id="authSection" class="auth-container">
     <img id="authLogoImg" src="./logo.png" alt="Ganadero Inteligente" style="height: 64px; width: auto; margin: 0 auto 8px; display: block; object-fit: contain;" onerror="this.style.display='none'" />
-    <div class="auth-tag">Ganadero Inteligente</div>
+    <div class="auth-tag">Ganadero Inteligente · PsicoStox</div>
     <h1>PorciCostos Pro</h1>
     <p class="auth-sub">Calculadora de costos porcinos: Sitio 1, Sitio 2 y Sitio 3.</p>
     <div style="text-align:center;">
@@ -531,26 +532,40 @@
 
     <div class="form-group">
       <label for="producerNameInput">Nombre de la Granja o Productor</label>
-      <input type="text" id="producerNameInput" placeholder="" />
+      <input type="text" id="producerNameInput" placeholder="Ej. Granja La Negrita" />
     </div>
 
-    <button type="button" class="btn-primary" style="margin-top:0.4rem; font-size:0.95rem;" onclick="enterAppLocal(false)">
-      Entrar a Calcular Costos (Gratis)
+    <div class="form-group">
+      <label for="authEmailInput">Correo de Cuenta (para sincronizar suscripción en Supabase)</label>
+      <input type="email" id="authEmailInput" placeholder="productor@correo.com" autocomplete="email" />
+    </div>
+
+    <div class="form-group">
+      <label for="authPasswordInput">Contraseña de Cuenta</label>
+      <div class="password-wrap">
+        <input type="password" id="authPasswordInput" placeholder="Mínimo 6 caracteres (crea o inicia sesión)" autocomplete="current-password" />
+        <button type="button" id="toggleAuthPassBtn" class="eye-btn" aria-label="Mostrar u ocultar contraseña" onclick="togglePasswordVisibility('authPasswordInput', 'toggleAuthPassBtn')">👁</button>
+      </div>
+      <small class="hint">Si ingresas correo y contraseña, crea o vincula tu perfil en Supabase para activar tu suscripción de pago.</small>
+    </div>
+
+    <button type="button" id="enterAppBtn" class="btn-primary" style="margin-top:0.35rem; font-size:0.95rem;" onclick="enterAppLocal(false)">
+      Entrar a Calcular Costos
     </button>
     <small class="hint" style="text-align:center; margin-top:0.35rem;">
-      Formato limpio para ingresar tus propios parámetros y descargar tu respaldo (.json) cuando quieras.
+      También puedes entrar directo en modo finca sin cuenta y respaldar en (.json).
     </small>
 
     <hr class="divider" />
 
     <div class="form-group">
-      <label for="proKeyStartInput">¿Tienes clave de Suscriptor Pro?</label>
+      <label for="proKeyStartInput">¿Tienes clave manual de Suscriptor Pro?</label>
       <div class="password-wrap">
         <input type="password" id="proKeyStartInput" placeholder="Ingresa tu clave Pro" />
-        <button type="button" id="toggleProStartBtn" class="eye-btn" aria-label="Mostrar u ocultar clave" onclick="toggleStartKeyVisibility()">👁</button>
+        <button type="button" id="toggleProStartBtn" class="eye-btn" aria-label="Mostrar u ocultar clave" onclick="togglePasswordVisibility('proKeyStartInput', 'toggleProStartBtn')">👁</button>
       </div>
     </div>
-    <button type="button" id="activateStartBtn" class="btn-pro" style="width:100%;" onclick="activateProFromStart()">
+    <button type="button" class="btn-pro" style="width:100%;" onclick="activateProFromStart()">
       Activar Plan Pro y Entrar
     </button>
     <p id="authMsg" style="margin-top:0.65rem; font-size:0.82rem; color:var(--danger); text-align:center;"></p>
@@ -570,6 +585,7 @@
         <span id="saveStatus" class="save-status">Guardado en equipo ✓</span>
       </div>
       <div class="header-actions">
+        <button id="syncSubBtn" type="button" class="btn-secondary btn-sm" title="Consulta el estado de suscripción en Supabase" onclick="refreshSubscriptionNow()">Actualizar Estado</button>
         <button id="headerInstallBtn" type="button" class="btn-install btn-sm" onclick="installPwaApp()">📲 Instalar App</button>
         <button id="upgradeBtn" class="btn-pro btn-sm" onclick="openUpgradeModal()">Activar Plan Pro ($12/mes)</button>
         <button class="btn-secondary btn-sm" title="Abre el reporte para imprimir o guardar como PDF" onclick="printExecutiveReport()">Imprimir / PDF</button>
@@ -1109,11 +1125,11 @@
 
       <div class="form-group">
         <label for="proKeyModalInput">Clave de Activación Pro</label>
-        <input type="text" id="proKeyModalInput" placeholder="Ej. PRO-2026-001" />
-        <small class="hint">Si ya te suscribiste, pega aquí la clave que te entregó Caldera.</small>
+        <input type="text" id="proKeyModalInput" placeholder="Ej. CALDERA-PRO-2026" />
+        <small class="hint">Si ya pagaste tu suscripción en Supabase, cierra este modal y toca "Actualizar Estado", o ingresa aquí tu clave Pro.</small>
       </div>
       <p id="proModalMsg" style="font-size:0.82rem; color:var(--danger); margin-bottom:0.65rem;"></p>
-      <button type="button" id="activateModalBtn" class="btn-pro" style="width:100%; margin-bottom:0.9rem;" onclick="activateProFromModal()">
+      <button type="button" class="btn-pro" style="width:100%; margin-bottom:0.9rem;" onclick="activateProFromModal()">
         Desbloquear Plan Pro Ahora
       </button>
 
@@ -1139,17 +1155,29 @@
   </div>
 
   <script>
-    const SUPABASE_REST_URL = 'https://bnqjlyiftuolyxuzhaei.supabase.co/rest/v1';
-    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Acm4_vYg2HtrLK-e9OFkKw_RAdBiRlX';
+    // --- CONFIGURACIÓN SUPABASE ---
+    const SUPABASE_URL = 'https://bnqjlyiftuolyxuzhaei.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_Acm4_vYg2HtrLK-e9OFkKw_RAdBiRlX';
 
+    const VALID_PRO_KEYS = ['CALDERA-PRO-2026', 'PORCI-PRO-2026', 'GANADERO-PRO'];
     const CALDERA_WHATSAPP_NUMBER = '584145810174';
     const CALDERA_PHONE_NUMBER = '+584145810174';
 
     const STORAGE_DATA_KEY = 'porcicostos_local_v4';
     const STORAGE_PRO_KEY = 'porcicostos_pro_unlocked';
     const STORAGE_PRODUCER_KEY = 'porcicostos_producer_name';
-    const STORAGE_ACTIVE_LICENSE_KEY = 'porcicostos_active_license_key';
-    const STORAGE_ACTIVE_CLIENT_KEY = 'porcicostos_active_license_client';
+    const STORAGE_EMAIL_KEY = 'porcicostos_auth_email';
+
+    const supabaseClient =
+      window.supabase &&
+      typeof SUPABASE_URL === 'string' &&
+      SUPABASE_URL.startsWith('https://') &&
+      !SUPABASE_URL.includes('TU-PROYECTO') &&
+      typeof SUPABASE_ANON_KEY === 'string' &&
+      SUPABASE_ANON_KEY.length > 20 &&
+      !SUPABASE_ANON_KEY.includes('TU_SUPABASE_ANON_KEY')
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+        : null;
 
     let userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
     let farms = [];
@@ -1221,7 +1249,13 @@
       badge.classList.toggle('hidden', navigator.onLine);
     }
 
-    window.addEventListener('online', updateNetworkBadge);
+    window.addEventListener('online', () => {
+      updateNetworkBadge();
+      if (!document.getElementById('appSection')?.classList.contains('hidden')) {
+        syncSubscriptionFromSupabase().then(() => applyPlanStateToUI());
+      }
+    });
+
     window.addEventListener('offline', updateNetworkBadge);
 
     function setFieldAlert(fieldId, message, tone = 'error') {
@@ -1568,143 +1602,180 @@
       document.getElementById('modalWaReceiptLink')?.setAttribute('href', waHref);
     }
 
-    function toggleStartKeyVisibility() {
-      const inp = document.getElementById('proKeyStartInput');
-      const btn = document.getElementById('toggleProStartBtn');
+    function togglePasswordVisibility(inputId, btnId) {
+      const inp = document.getElementById(inputId);
+      const btn = document.getElementById(btnId);
       if (!inp || !btn) return;
       const show = inp.type === 'password';
       inp.type = show ? 'text' : 'password';
       btn.textContent = show ? '🙈' : '👁';
     }
 
-    /**
-     * Valida la clave en Supabase mediante RPC `validar_licencia` sin exponer claves en el frontend.
-     * Retorna { valido: boolean, cliente?: string, mensaje?: string }.
-     */
-    async function validateLicenseWithSupabase(rawCode) {
-      const cleanCode = String(rawCode || '').trim();
-      if (!cleanCode) {
-        return { valido: false, mensaje: 'Ingresa tu clave de activación Pro.' };
+    async function signUpOrSignInProducer(email, password, farmName = '') {
+      if (!supabaseClient) return { ok: false, offlineOrUnconfigured: true };
+
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const cleanPass = String(password || '');
+      const cleanFarm = String(farmName || '').trim();
+
+      if (!cleanEmail || !cleanPass) {
+        return { ok: false, error: 'Ingresa correo y contraseña para vincular tu cuenta en Supabase.' };
       }
 
-      const baseUrl = SUPABASE_REST_URL.replace(/\/+$/, '');
-      const endpoint = `${baseUrl}/rpc/validar_licencia`;
-
-      const resp = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_PUBLISHABLE_KEY,
-          'Authorization': `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
-        },
-        body: JSON.stringify({ p_clave: cleanCode })
+      let { data, error } = await supabaseClient.auth.signInWithPassword({
+        email: cleanEmail,
+        password: cleanPass
       });
 
-      if (!resp.ok) {
-        const errText = await resp.text().catch(() => '');
-        throw new Error(`HTTP ${resp.status}: ${errText || 'Error al consultar servidor'}`);
+      if (error) {
+        const signUpRes = await supabaseClient.auth.signUp({
+          email: cleanEmail,
+          password: cleanPass,
+          options: { data: { farm_name: cleanFarm } }
+        });
+        if (signUpRes.error) {
+          return { ok: false, error: signUpRes.error.message };
+        }
+        data = signUpRes.user ? { user: signUpRes.user, session: signUpRes.session } : signUpRes.data;
       }
 
-      const data = await resp.json();
-
-      // Soporta respuesta en formato objeto { valido: true/false, cliente, mensaje } o booleano directo
-      if (typeof data === 'boolean') {
-        return {
-          valido: data,
-          cliente: 'Suscriptor Pro',
-          mensaje: data ? 'Activación exitosa.' : 'Clave inválida, inactiva o límite alcanzado.'
-        };
+      const user = data?.user;
+      if (user) {
+        localStorage.setItem(STORAGE_EMAIL_KEY, cleanEmail);
+        if (cleanFarm) {
+          await supabaseClient
+            .from('profiles')
+            .upsert({ id: user.id, email: user.email, farm_name: cleanFarm }, { onConflict: 'id' });
+        }
       }
 
-      if (data && typeof data === 'object') {
-        return {
-          valido: Boolean(data.valido),
-          cliente: data.cliente || 'Suscriptor Pro',
-          mensaje: data.mensaje || (data.valido ? 'Activación exitosa.' : 'Clave no válida.')
-        };
-      }
-
-      return { valido: false, mensaje: 'Respuesta inesperada del servidor.' };
+      return { ok: true, user };
     }
 
-    function setActivationButtonsBusy(busy) {
-      const startBtn = document.getElementById('activateStartBtn');
-      const modalBtn = document.getElementById('activateModalBtn');
-      if (startBtn) {
-        startBtn.disabled = busy;
-        startBtn.textContent = busy ? 'Validando clave...' : 'Activar Plan Pro y Entrar';
+    async function syncSubscriptionFromSupabase() {
+      const localProFlag = localStorage.getItem(STORAGE_PRO_KEY) === 'true';
+
+      if (!supabaseClient || !navigator.onLine) {
+        if (localProFlag) {
+          userProfile = { ...userProfile, plan_tier: 'pro', subscription_status: 'active' };
+        }
+        return userProfile;
       }
-      if (modalBtn) {
-        modalBtn.disabled = busy;
-        modalBtn.textContent = busy ? 'Validando clave...' : 'Desbloquear Plan Pro Ahora';
+
+      try {
+        const { data: authData } = await supabaseClient.auth.getUser();
+        const user = authData?.user;
+        if (!user) {
+          if (localProFlag) {
+            userProfile = { ...userProfile, plan_tier: 'pro', subscription_status: 'active' };
+          }
+          return userProfile;
+        }
+
+        const { data: profile, error } = await supabaseClient
+          .from('profiles')
+          .select('id, email, farm_name, plan_tier, subscription_status, current_period_start, current_period_end')
+          .eq('id', user.id)
+          .single();
+
+        if (error || !profile) {
+          if (localProFlag) {
+            userProfile = { ...userProfile, plan_tier: 'pro', subscription_status: 'active', user_id: user.id, email: user.email };
+          }
+          return userProfile;
+        }
+
+        const now = new Date();
+        const endDate = profile.current_period_end ? new Date(profile.current_period_end) : null;
+        const isNotExpired = endDate ? endDate > now : false;
+        const hasActivePaidPlan =
+          profile.subscription_status === 'active' &&
+          profile.plan_tier &&
+          profile.plan_tier !== 'free' &&
+          isNotExpired;
+
+        const isUnlocked = Boolean(hasActivePaidPlan || localProFlag);
+
+        userProfile = isUnlocked
+          ? {
+              plan_tier: 'pro',
+              raw_plan_tier: profile.plan_tier,
+              subscription_status: 'active',
+              period_end: profile.current_period_end,
+              user_id: user.id,
+              email: profile.email
+            }
+          : {
+              plan_tier: 'free',
+              raw_plan_tier: profile.plan_tier || 'free',
+              subscription_status: !isNotExpired && profile.subscription_status === 'active' ? 'expired' : (profile.subscription_status || 'inactive'),
+              period_end: profile.current_period_end,
+              user_id: user.id,
+              email: profile.email
+            };
+
+        localStorage.setItem(STORAGE_PRO_KEY, String(isUnlocked));
+
+        if (currentFarm && profile.farm_name && !currentFarm.name) {
+          currentFarm.name = profile.farm_name;
+          renderFarmSelector();
+          populateForm();
+        }
+      } catch (err) {
+        console.warn('No se pudo sincronizar suscripción con Supabase:', err);
       }
+
+      return userProfile;
+    }
+
+    async function refreshSubscriptionNow() {
+      const statusEl = document.getElementById('saveStatus');
+      if (statusEl) statusEl.textContent = 'Verificando suscripción...';
+      await syncSubscriptionFromSupabase();
+      applyPlanStateToUI();
+      if (currentFarm) {
+        renderInputsTables();
+        renderWeighingsTable();
+        recalculate();
+      }
+      if (statusEl) {
+        statusEl.textContent = userProfile.plan_tier === 'pro' ? 'Plan Pro verificado ✓' : 'Guardado en equipo ✓';
+      }
+    }
+
+    function isValidProCode(code) {
+      const clean = String(code || '').trim().toUpperCase();
+      return clean.length > 0 && VALID_PRO_KEYS.map(k => k.toUpperCase()).includes(clean);
     }
 
     async function activateProFromStart() {
       const msgEl = document.getElementById('authMsg');
-      msgEl.style.color = 'var(--danger)';
       msgEl.textContent = '';
-
       const code = document.getElementById('proKeyStartInput').value;
-      if (!String(code || '').trim()) {
-        msgEl.textContent = 'Escribe tu clave Pro o entra gratis arriba.';
+      if (!isValidProCode(code)) {
+        msgEl.textContent = 'Clave Pro no válida. Verifica con Caldera o entra gratis arriba.';
         return;
       }
-
-      setActivationButtonsBusy(true);
-      try {
-        const result = await validateLicenseWithSupabase(code);
-        if (!result.valido) {
-          msgEl.textContent = result.mensaje || 'Clave Pro no válida.';
-          return;
-        }
-
-        localStorage.setItem(STORAGE_PRO_KEY, 'true');
-        localStorage.setItem(STORAGE_ACTIVE_LICENSE_KEY, code.trim());
-        localStorage.setItem(STORAGE_ACTIVE_CLIENT_KEY, result.cliente || 'Suscriptor Pro');
-        enterAppLocal(true);
-      } catch (err) {
-        console.error('Error validando licencia en Supabase:', err);
-        msgEl.textContent = 'No se pudo validar la clave. Revisa tu conexión a internet e inténtalo de nuevo.';
-      } finally {
-        setActivationButtonsBusy(false);
-      }
+      localStorage.setItem(STORAGE_PRO_KEY, 'true');
+      await enterAppLocal(true);
     }
 
     async function activateProFromModal() {
       const msgEl = document.getElementById('proModalMsg');
       msgEl.style.color = 'var(--danger)';
       msgEl.textContent = '';
-
       const code = document.getElementById('proKeyModalInput').value;
-      if (!String(code || '').trim()) {
-        msgEl.textContent = 'Ingresa tu clave de activación Pro.';
+      if (!isValidProCode(code)) {
+        msgEl.textContent = 'Clave Pro no válida. Verifica el código recibido.';
         return;
       }
-
-      setActivationButtonsBusy(true);
-      try {
-        const result = await validateLicenseWithSupabase(code);
-        if (!result.valido) {
-          msgEl.textContent = result.mensaje || 'Clave Pro no válida.';
-          return;
-        }
-
-        localStorage.setItem(STORAGE_PRO_KEY, 'true');
-        localStorage.setItem(STORAGE_ACTIVE_LICENSE_KEY, code.trim());
-        localStorage.setItem(STORAGE_ACTIVE_CLIENT_KEY, result.cliente || 'Suscriptor Pro');
-        userProfile = { plan_tier: 'pro', subscription_status: 'active' };
-        closeModal('upgradeModal');
-        showApp();
-        renderInputsTables();
-        renderWeighingsTable();
-        recalculate();
-      } catch (err) {
-        console.error('Error validando licencia desde modal:', err);
-        msgEl.textContent = 'No se pudo conectar con Supabase. Verifica tu conexión a internet.';
-      } finally {
-        setActivationButtonsBusy(false);
-      }
+      localStorage.setItem(STORAGE_PRO_KEY, 'true');
+      userProfile = { ...userProfile, plan_tier: 'pro', subscription_status: 'active' };
+      closeModal('upgradeModal');
+      applyPlanStateToUI();
+      renderInputsTables();
+      renderWeighingsTable();
+      recalculate();
     }
 
     function closeModal(id) {
@@ -1718,8 +1789,11 @@
       document.getElementById('upgradeModal')?.classList.remove('hidden');
     }
 
-    function exitToStart() {
+    async function exitToStart() {
       flushSave();
+      if (supabaseClient && navigator.onLine) {
+        try { await supabaseClient.auth.signOut(); } catch (_) {}
+      }
       document.getElementById('appSection').classList.add('hidden');
       document.getElementById('authSection').classList.remove('hidden');
       updateInstallUi();
@@ -1740,7 +1814,10 @@
       };
     }
 
-    function enterAppLocal(forcePro) {
+    async function enterAppLocal(forcePro) {
+      const msgEl = document.getElementById('authMsg');
+      if (msgEl) msgEl.textContent = '';
+
       localStorage.removeItem('porci_demo_data');
       localStorage.removeItem('porcicostos_local_v2');
       localStorage.removeItem('porcicostos_local_v3');
@@ -1752,16 +1829,26 @@
         localStorage.removeItem(STORAGE_PRODUCER_KEY);
       }
 
-      if (!forcePro) {
-        localStorage.removeItem(STORAGE_PRO_KEY);
-        localStorage.removeItem(STORAGE_ACTIVE_LICENSE_KEY);
-        localStorage.removeItem(STORAGE_ACTIVE_CLIENT_KEY);
+      const emailVal = document.getElementById('authEmailInput')?.value.trim() || '';
+      const passVal = document.getElementById('authPasswordInput')?.value || '';
+
+      if (emailVal || passVal) {
+        if (!supabaseClient) {
+          if (msgEl) msgEl.textContent = 'Configura SUPABASE_URL y SUPABASE_ANON_KEY en el código para usar cuenta en la nube.';
+          return;
+        }
+        const authRes = await signUpOrSignInProducer(emailVal, passVal, producerVal);
+        if (!authRes.ok && !authRes.offlineOrUnconfigured) {
+          if (msgEl) msgEl.textContent = authRes.error || 'No se pudo iniciar sesión.';
+          return;
+        }
       }
 
-      const unlocked = Boolean(forcePro) || localStorage.getItem(STORAGE_PRO_KEY) === 'true';
-      userProfile = unlocked
-        ? { plan_tier: 'pro', subscription_status: 'active' }
-        : { plan_tier: 'free', subscription_status: 'inactive' };
+      if (!forcePro && !localStorage.getItem(STORAGE_PRO_KEY)) {
+        userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
+      } else if (forcePro) {
+        userProfile = { plan_tier: 'pro', subscription_status: 'active' };
+      }
 
       const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || '{}');
       farms = saved.farms || [];
@@ -1785,22 +1872,27 @@
         persistLocalData();
       }
 
+      await syncSubscriptionFromSupabase();
       showApp();
       selectFarm(farms[0].id);
     }
 
-    function showApp() {
-      document.getElementById('authSection').classList.add('hidden');
-      document.getElementById('appSection').classList.remove('hidden');
+    function applyPlanStateToUI() {
       updateNetworkBadge();
       updateInstallUi();
       const isPro = userProfile.plan_tier === 'pro';
       const badge = document.getElementById('planBadge');
-      const clientLabel = localStorage.getItem(STORAGE_ACTIVE_CLIENT_KEY);
-      badge.textContent = isPro
-        ? (clientLabel ? `Plan Pro · ${clientLabel}` : 'Plan Pro · Sin Internet')
-        : 'Plan Gratis · Solo Sitio 1';
-      badge.className = 'badge ' + (isPro ? 'badge-pro' : 'badge-free');
+
+      if (isPro) {
+        const venceTxt = userProfile.period_end
+          ? ` · Vence ${new Date(userProfile.period_end).toLocaleDateString('es-VE')}`
+          : ' · Sin Internet';
+        badge.textContent = `Plan Pro${venceTxt}`;
+        badge.className = 'badge badge-pro';
+      } else {
+        badge.textContent = 'Plan Gratis · Solo Sitio 1';
+        badge.className = 'badge badge-free';
+      }
 
       document.getElementById('upgradeBtn').classList.toggle('hidden', isPro);
 
@@ -1823,8 +1915,14 @@
       document.getElementById('simProLock').classList.toggle('hidden', isPro);
       document.getElementById('simBoxWrap').classList.toggle('hidden', !isPro);
 
-      renderFarmSelector();
       setupContactLinks();
+    }
+
+    function showApp() {
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('appSection').classList.remove('hidden');
+      applyPlanStateToUI();
+      renderFarmSelector();
     }
 
     function renderFarmSelector() {
@@ -2956,13 +3054,46 @@
         .replace(/"/g, '&quot;');
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       const savedProducer = localStorage.getItem(STORAGE_PRODUCER_KEY) || '';
       const prodInput = document.getElementById('producerNameInput');
       if (prodInput && savedProducer) prodInput.value = savedProducer;
 
+      const savedEmail = localStorage.getItem(STORAGE_EMAIL_KEY) || '';
+      const emailInput = document.getElementById('authEmailInput');
+      if (emailInput && savedEmail) emailInput.value = savedEmail;
+
       updateNetworkBadge();
       updateInstallUi();
+
+      if (supabaseClient && navigator.onLine) {
+        try {
+          const { data } = await supabaseClient.auth.getSession();
+          if (data?.session?.user) {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || '{}');
+            farms = saved.farms || [];
+            farmInputs = saved.farmInputs || [];
+            farmWeighings = saved.farmWeighings || [];
+            if (!farms.length) {
+              farms = [{
+                id: 'farm-1',
+                name: savedProducer || (data.session.user.user_metadata?.farm_name || ''),
+                batch_name: '',
+                weaned_mode: 'calculated',
+                direct_weaned_per_batch: 0,
+                buy_external_piglets: false,
+                external_piglet_cost: 0,
+                madres_manual_override: false,
+                params: getBlankParams()
+              }];
+              persistLocalData();
+            }
+            await syncSubscriptionFromSupabase();
+            showApp();
+            selectFarm(farms[0].id);
+          }
+        } catch (_) {}
+      }
 
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./service-worker.js').catch((err) => {
