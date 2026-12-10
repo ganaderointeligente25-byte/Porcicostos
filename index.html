@@ -530,13 +530,13 @@
       </small>
     </div>
 
-    <div class="form-group">
+        <div class="form-group">
       <label for="producerNameInput">Nombre de la Granja o Productor</label>
       <input type="text" id="producerNameInput" placeholder="Ej. Granja La Negrita" />
     </div>
 
     <div class="form-group">
-      <label for="authEmailInput">Correo de Cuenta (para sincronizar suscripción en Supabase)</label>
+      <label for="authEmailInput">Correo de Cuenta</label>
       <input type="email" id="authEmailInput" placeholder="productor@correo.com" autocomplete="email" />
     </div>
 
@@ -546,14 +546,19 @@
         <input type="password" id="authPasswordInput" placeholder="Mínimo 6 caracteres (crea o inicia sesión)" autocomplete="current-password" />
         <button type="button" id="toggleAuthPassBtn" class="eye-btn" aria-label="Mostrar u ocultar contraseña" onclick="togglePasswordVisibility('authPasswordInput', 'toggleAuthPassBtn')">👁</button>
       </div>
-      <small class="hint">Si ingresas correo y contraseña, crea o vincula tu perfil en Supabase para activar tu suscripción de pago.</small>
+      <div style="display:flex; justify-content:flex-end; margin-top:0.3rem;">
+        <button type="button" id="forgotPasswordBtn" onclick="handleForgotPassword()" style="background:none; border:none; padding:0; color:var(--primary); font-size:0.8rem; text-decoration:underline; cursor:pointer;">
+          ¿Olvidaste tu contraseña?
+        </button>
+      </div>
+      <small class="hint">Usa tu correo y contraseña para guardar tu cuenta y activar tu Plan Pro.</small>
     </div>
 
     <button type="button" id="enterAppBtn" class="btn-primary" style="margin-top:0.35rem; font-size:0.95rem;" onclick="enterAppLocal(false)">
       Entrar a Calcular Costos
     </button>
     <small class="hint" style="text-align:center; margin-top:0.35rem;">
-      También puedes entrar directo en modo finca sin cuenta y respaldar en (.json).
+      También puedes entrar directo en modo finca y guardar tus copias de seguridad.
     </small>
 
     <p id="authMsg" style="margin-top:0.65rem; font-size:0.82rem; color:var(--danger); text-align:center;"></p>
@@ -1774,6 +1779,43 @@
       };
     }
 
+    async function handleForgotPassword() {
+  const emailInput = document.getElementById('authEmailInput');
+  const msgEl = document.getElementById('authMsg');
+  const email = (emailInput ? emailInput.value : '').trim();
+
+  if (!msgEl) return;
+
+  if (!email) {
+    msgEl.style.color = 'var(--danger)';
+    msgEl.textContent = 'Escribe primero tu correo de cuenta arriba y luego toca "¿Olvidaste tu contraseña?".';
+    if (emailInput) emailInput.focus();
+    return;
+  }
+
+  if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.auth) {
+    msgEl.style.color = 'var(--danger)';
+    msgEl.textContent = 'No se pudo conectar con el servicio de recuperación en este momento.';
+    return;
+  }
+
+  msgEl.style.color = 'var(--muted)';
+  msgEl.textContent = 'Enviando enlace de recuperación a tu correo...';
+
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin
+  });
+
+  if (error) {
+    msgEl.style.color = 'var(--danger)';
+    msgEl.textContent = 'No se pudo enviar el correo de recuperación: ' + error.message;
+    return;
+  }
+
+  msgEl.style.color = 'var(--success)';
+  msgEl.textContent = 'Listo. Te enviamos un enlace para restablecer tu contraseña; revisa tu correo y la carpeta de spam.';
+    }
+    
     async function enterAppLocal() {
       const msgEl = document.getElementById('authMsg');
       if (msgEl) msgEl.textContent = '';
