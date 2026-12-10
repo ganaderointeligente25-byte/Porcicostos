@@ -556,18 +556,6 @@
       También puedes entrar directo en modo finca sin cuenta y respaldar en (.json).
     </small>
 
-    <hr class="divider" />
-
-    <div class="form-group">
-      <label for="proKeyStartInput">¿Tienes clave manual de Suscriptor Pro?</label>
-      <div class="password-wrap">
-        <input type="password" id="proKeyStartInput" placeholder="Ingresa tu clave Pro" />
-        <button type="button" id="toggleProStartBtn" class="eye-btn" aria-label="Mostrar u ocultar clave" onclick="togglePasswordVisibility('proKeyStartInput', 'toggleProStartBtn')">👁</button>
-      </div>
-    </div>
-    <button type="button" class="btn-pro" style="width:100%;" onclick="activateProFromStart()">
-      Activar Plan Pro y Entrar
-    </button>
     <p id="authMsg" style="margin-top:0.65rem; font-size:0.82rem; color:var(--danger); text-align:center;"></p>
   </div>
 
@@ -1123,27 +1111,17 @@
         Granjas ilimitadas, desbloqueo de Sitio 2 y Sitio 3, cortes semanales/quincenales de peso, proyección de capital de arranque hasta 1.ª venta, simulador de sensibilidad y respaldo en archivo.
       </p>
 
-      <div class="form-group">
-        <label for="proKeyModalInput">Clave de Activación Pro</label>
-        <input type="text" id="proKeyModalInput" placeholder="Ej. CALDERA-PRO-2026" />
-        <small class="hint">Si ya pagaste tu suscripción en Supabase, cierra este modal y toca "Actualizar Estado", o ingresa aquí tu clave Pro.</small>
-      </div>
-      <p id="proModalMsg" style="font-size:0.82rem; color:var(--danger); margin-bottom:0.65rem;"></p>
-      <button type="button" class="btn-pro" style="width:100%; margin-bottom:0.9rem;" onclick="activateProFromModal()">
-        Desbloquear Plan Pro Ahora
-      </button>
-
       <div class="caldera-alert" style="margin-top:0; margin-bottom:0.9rem;">
         <div>
-          <strong>¿Aún no tienes tu clave o quieres suscribirte?</strong>
-          <p>Contacta directamente a <strong>Caldera</strong> para solicitar tu clave Pro o pedir <strong>asesoría personalizada</strong>.</p>
+          <strong>Activación directa en tu cuenta de Supabase</strong>
+          <p>Al reportar tu pago a <strong>Caldera</strong>, actualizamos tu perfil en Supabase y se activa automáticamente al tocar <strong>"Actualizar Estado"</strong> con internet.</p>
         </div>
         <div class="caldera-actions">
           <a id="modalCallLink" href="tel:+584145810174" style="text-decoration:none;">
             <button type="button" class="btn-secondary btn-sm">Llamar a Caldera</button>
           </a>
           <a id="modalWaReceiptLink" href="https://wa.me/584145810174" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
-            <button type="button" class="btn-primary btn-sm" style="width:auto;">Pedir Clave por WhatsApp</button>
+            <button type="button" class="btn-primary btn-sm" style="width:auto;">Reportar Pago por WhatsApp</button>
           </a>
         </div>
       </div>
@@ -1159,7 +1137,6 @@
     const SUPABASE_URL = 'https://bnqjlyiftuolyxuzhaei.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_Acm4_vYg2HtrLK-e9OFkKw_RAdBiRlX';
 
-    const VALID_PRO_KEYS = ['CALDERA-PRO-2026', 'PORCI-PRO-2026', 'GANADERO-PRO'];
     const CALDERA_WHATSAPP_NUMBER = '584145810174';
     const CALDERA_PHONE_NUMBER = '+584145810174';
 
@@ -1642,10 +1619,27 @@
       const user = data?.user;
       if (user) {
         localStorage.setItem(STORAGE_EMAIL_KEY, cleanEmail);
-        if (cleanFarm) {
+        const { data: existingProfile } = await supabaseClient
+          .from('profiles')
+          .select('id, farm_name, plan_tier, subscription_status')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (!existingProfile) {
           await supabaseClient
             .from('profiles')
-            .upsert({ id: user.id, email: user.email, farm_name: cleanFarm }, { onConflict: 'id' });
+            .insert({
+              id: user.id,
+              email: user.email,
+              farm_name: cleanFarm,
+              plan_tier: 'free',
+              subscription_status: 'inactive'
+            });
+        } else if (cleanFarm && !existingProfile.farm_name) {
+          await supabaseClient
+            .from('profiles')
+            .update({ farm_name: cleanFarm, email: user.email })
+            .eq('id', user.id);
         }
       }
 
@@ -1653,11 +1647,13 @@
     }
 
     async function syncSubscriptionFromSupabase() {
-      const localProFlag = localStorage.getItem(STORAGE_PRO_KEY) === 'true';
+      const cachedProFlag = localStorage.getItem(STORAGE_PRO_KEY) === 'true';
 
       if (!supabaseClient || !navigator.onLine) {
-        if (localProFlag) {
+        if (cachedProFlag) {
           userProfile = { ...userProfile, plan_tier: 'pro', subscription_status: 'active' };
+        } else {
+          userProfile = { ...userProfile, plan_tier: 'free', subscription_status: 'inactive' };
         }
         return userProfile;
       }
@@ -1666,9 +1662,8 @@
         const { data: authData } = await supabaseClient.auth.getUser();
         const user = authData?.user;
         if (!user) {
-          if (localProFlag) {
-            userProfile = { ...userProfile, plan_tier: 'pro', subscription_status: 'active' };
-          }
+          userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
+          localStorage.setItem(STORAGE_PRO_KEY, 'false');
           return userProfile;
         }
 
@@ -1679,24 +1674,21 @@
           .single();
 
         if (error || !profile) {
-          if (localProFlag) {
-            userProfile = { ...userProfile, plan_tier: 'pro', subscription_status: 'active', user_id: user.id, email: user.email };
-          }
+          userProfile = { plan_tier: 'free', subscription_status: 'inactive', user_id: user.id, email: user.email };
+          localStorage.setItem(STORAGE_PRO_KEY, 'false');
           return userProfile;
         }
 
         const now = new Date();
         const endDate = profile.current_period_end ? new Date(profile.current_period_end) : null;
-        const isNotExpired = endDate ? endDate > now : false;
+        const isNotExpired = endDate ? endDate > now : true;
         const hasActivePaidPlan =
           profile.subscription_status === 'active' &&
           profile.plan_tier &&
-          profile.plan_tier !== 'free' &&
+          String(profile.plan_tier).toLowerCase() !== 'free' &&
           isNotExpired;
 
-        const isUnlocked = Boolean(hasActivePaidPlan || localProFlag);
-
-        userProfile = isUnlocked
+        userProfile = hasActivePaidPlan
           ? {
               plan_tier: 'pro',
               raw_plan_tier: profile.plan_tier,
@@ -1714,7 +1706,7 @@
               email: profile.email
             };
 
-        localStorage.setItem(STORAGE_PRO_KEY, String(isUnlocked));
+        localStorage.setItem(STORAGE_PRO_KEY, String(hasActivePaidPlan));
 
         if (currentFarm && profile.farm_name && !currentFarm.name) {
           currentFarm.name = profile.farm_name;
@@ -1723,6 +1715,9 @@
         }
       } catch (err) {
         console.warn('No se pudo sincronizar suscripción con Supabase:', err);
+        if (cachedProFlag) {
+          userProfile = { ...userProfile, plan_tier: 'pro', subscription_status: 'active' };
+        }
       }
 
       return userProfile;
@@ -1741,41 +1736,6 @@
       if (statusEl) {
         statusEl.textContent = userProfile.plan_tier === 'pro' ? 'Plan Pro verificado ✓' : 'Guardado en equipo ✓';
       }
-    }
-
-    function isValidProCode(code) {
-      const clean = String(code || '').trim().toUpperCase();
-      return clean.length > 0 && VALID_PRO_KEYS.map(k => k.toUpperCase()).includes(clean);
-    }
-
-    async function activateProFromStart() {
-      const msgEl = document.getElementById('authMsg');
-      msgEl.textContent = '';
-      const code = document.getElementById('proKeyStartInput').value;
-      if (!isValidProCode(code)) {
-        msgEl.textContent = 'Clave Pro no válida. Verifica con Caldera o entra gratis arriba.';
-        return;
-      }
-      localStorage.setItem(STORAGE_PRO_KEY, 'true');
-      await enterAppLocal(true);
-    }
-
-    async function activateProFromModal() {
-      const msgEl = document.getElementById('proModalMsg');
-      msgEl.style.color = 'var(--danger)';
-      msgEl.textContent = '';
-      const code = document.getElementById('proKeyModalInput').value;
-      if (!isValidProCode(code)) {
-        msgEl.textContent = 'Clave Pro no válida. Verifica el código recibido.';
-        return;
-      }
-      localStorage.setItem(STORAGE_PRO_KEY, 'true');
-      userProfile = { ...userProfile, plan_tier: 'pro', subscription_status: 'active' };
-      closeModal('upgradeModal');
-      applyPlanStateToUI();
-      renderInputsTables();
-      renderWeighingsTable();
-      recalculate();
     }
 
     function closeModal(id) {
@@ -1814,7 +1774,7 @@
       };
     }
 
-    async function enterAppLocal(forcePro) {
+    async function enterAppLocal() {
       const msgEl = document.getElementById('authMsg');
       if (msgEl) msgEl.textContent = '';
 
@@ -1844,11 +1804,7 @@
         }
       }
 
-      if (!forcePro && !localStorage.getItem(STORAGE_PRO_KEY)) {
-        userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
-      } else if (forcePro) {
-        userProfile = { plan_tier: 'pro', subscription_status: 'active' };
-      }
+      userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
 
       const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || '{}');
       farms = saved.farms || [];
