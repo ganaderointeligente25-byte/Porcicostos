@@ -1158,6 +1158,38 @@
     const STORAGE_PRO_KEY = 'porcicostos_pro_unlocked';
     const STORAGE_PRODUCER_KEY = 'porcicostos_producer_name';
     const STORAGE_EMAIL_KEY = 'porcicostos_auth_email';
+    const STORAGE_LAST_OWNER_KEY = 'porcicostos_last_owner';
+
+    let isPasswordRecoveryMode = Boolean(
+      ((window.location.hash || '') + (window.location.search || '')).includes('type=recovery')
+    );
+
+    function getCurrentStorageKey() {
+      const email = (localStorage.getItem(STORAGE_EMAIL_KEY) || '').trim().toLowerCase();
+      return email ? `${STORAGE_DATA_KEY}_${email}` : `${STORAGE_DATA_KEY}_guest`;
+    }
+
+    function clearMemoryFarmState() {
+      farms = [];
+      currentFarm = null;
+      farmInputs = [];
+      farmWeighings = [];
+    }
+
+    function resetDeviceUserSessionData(newEmail = '') {
+      const cleanNew = String(newEmail || '').trim().toLowerCase();
+      const prevOwner = (localStorage.getItem(STORAGE_LAST_OWNER_KEY) || '').trim().toLowerCase();
+      if (prevOwner !== cleanNew) {
+        clearMemoryFarmState();
+        localStorage.removeItem(STORAGE_DATA_KEY);
+        localStorage.removeItem(STORAGE_PRO_KEY);
+      }
+      if (cleanNew) {
+        localStorage.setItem(STORAGE_LAST_OWNER_KEY, cleanNew);
+      } else {
+        localStorage.removeItem(STORAGE_LAST_OWNER_KEY);
+      }
+    }
 
     const supabaseClient =
       window.supabase &&
@@ -1169,25 +1201,33 @@
       !SUPABASE_ANON_KEY.includes('TU_SUPABASE_ANON_KEY')
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
         : null;
-function showResetPasswordBox() {
-  const resetBox = document.getElementById('resetPasswordBox');
-  const msgEl = document.getElementById('authMsg');
-  if (resetBox) resetBox.style.display = 'block';
-  if (msgEl) {
-    msgEl.style.color = 'var(--primary)';
-    msgEl.textContent = 'Enlace verificado. Escribe tu nueva contraseña y guárdala.';
-  }
-}
 
-(function initPasswordRecoveryListener() {
-  if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.auth) return;
+    function showResetPasswordBox() {
+      isPasswordRecoveryMode = true;
+      const appSec = document.getElementById('appSection');
+      const authSec = document.getElementById('authSection');
+      if (appSec) appSec.classList.add('hidden');
+      if (authSec) authSec.classList.remove('hidden');
 
-  supabaseClient.auth.onAuthStateChange((event) => {
-    if (event === 'PASSWORD_RECOVERY') {
-      showResetPasswordBox();
+      const resetBox = document.getElementById('resetPasswordBox');
+      const msgEl = document.getElementById('authMsg');
+      if (resetBox) resetBox.style.display = 'block';
+      if (msgEl) {
+        msgEl.style.color = 'var(--primary)';
+        msgEl.textContent = 'Enlace verificado. Escribe tu nueva contraseña y guárdala.';
+      }
     }
-  });
-})();
+
+    (function initPasswordRecoveryListener() {
+      if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.auth) return;
+
+      supabaseClient.auth.onAuthStateChange((event) => {
+        const hashOrSearch = (window.location.hash || '') + (window.location.search || '');
+        if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && hashOrSearch.includes('type=recovery'))) {
+          showResetPasswordBox();
+        }
+      });
+    })();
     let userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
     let farms = [];
     let currentFarm = null;
@@ -1786,6 +1826,20 @@ function showResetPasswordBox() {
       if (supabaseClient && navigator.onLine) {
         try { await supabaseClient.auth.signOut(); } catch (_) {}
       }
+      clearMemoryFarmState();
+      userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
+      localStorage.removeItem(STORAGE_EMAIL_KEY);
+      localStorage.removeItem(STORAGE_PRODUCER_KEY);
+      localStorage.removeItem(STORAGE_PRO_KEY);
+      localStorage.removeItem(STORAGE_LAST_OWNER_KEY);
+
+      const prodInput = document.getElementById('producerNameInput');
+      const emailInput = document.getElementById('authEmailInput');
+      const passInput = document.getElementById('authPasswordInput');
+      if (prodInput) prodInput.value = '';
+      if (emailInput) emailInput.value = '';
+      if (passInput) passInput.value = '';
+
       document.getElementById('appSection').classList.add('hidden');
       document.getElementById('authSection').classList.remove('hidden');
       updateInstallUi();
@@ -1874,6 +1928,10 @@ function showResetPasswordBox() {
     return;
   }
 
+  isPasswordRecoveryMode = false;
+  if (window.location.hash && window.location.hash.includes('type=recovery')) {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
   if (passInput) passInput.value = '';
   if (resetBox) resetBox.style.display = 'none';
 
@@ -1905,13 +1963,7 @@ function showResetPasswordBox() {
       localStorage.removeItem('porcicostos_local_v3');
 
       const producerVal = document.getElementById('producerNameInput')?.value.trim() || '';
-      if (producerVal) {
-        localStorage.setItem(STORAGE_PRODUCER_KEY, producerVal);
-      } else {
-        localStorage.removeItem(STORAGE_PRODUCER_KEY);
-      }
-
-      const emailVal = document.getElementById('authEmailInput')?.value.trim() || '';
+      const emailVal = document.getElementById('authEmailInput')?.value.trim().toLowerCase() || '';
       const passVal = document.getElementById('authPasswordInput')?.value || '';
 
       if (emailVal || passVal) {
@@ -1924,18 +1976,30 @@ function showResetPasswordBox() {
           if (msgEl) msgEl.textContent = authRes.error || 'No se pudo iniciar sesión.';
           return;
         }
+      } else {
+        localStorage.removeItem(STORAGE_EMAIL_KEY);
+      }
+
+      resetDeviceUserSessionData(emailVal);
+
+      if (producerVal) {
+        localStorage.setItem(STORAGE_PRODUCER_KEY, producerVal);
+      } else {
+        localStorage.removeItem(STORAGE_PRODUCER_KEY);
       }
 
       userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
+      clearMemoryFarmState();
 
-      const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || '{}');
-      farms = saved.farms || [];
-      farmInputs = saved.farmInputs || [];
-      farmWeighings = saved.farmWeighings || [];
+      const storageKey = getCurrentStorageKey();
+      const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      farms = Array.isArray(saved.farms) ? saved.farms : [];
+      farmInputs = Array.isArray(saved.farmInputs) ? saved.farmInputs : [];
+      farmWeighings = Array.isArray(saved.farmWeighings) ? saved.farmWeighings : [];
 
       if (!farms.length) {
         farms = [{
-          id: 'farm-1',
+          id: 'farm-' + Date.now(),
           name: producerVal,
           batch_name: '',
           weaned_mode: 'calculated',
@@ -2019,7 +2083,7 @@ function showResetPasswordBox() {
       if (!currentFarm) return;
       currentFarm.params = { ...getBlankParams(), ...(currentFarm.params || {}) };
 
-      const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || '{}');
+      const saved = JSON.parse(localStorage.getItem(getCurrentStorageKey()) || '{}');
       farmInputs = (saved.farmInputs || []).filter(i => i.farm_id === farmId);
       farmWeighings = (saved.farmWeighings || []).filter(w => w.farm_id === farmId);
 
@@ -2236,8 +2300,9 @@ function showResetPasswordBox() {
 
     function persistLocalData() {
       if (!currentFarm) return;
-      const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || '{}');
-      localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify({
+      const storageKey = getCurrentStorageKey();
+      const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      localStorage.setItem(storageKey, JSON.stringify({
         farms,
         farmInputs: (saved.farmInputs || []).filter(i => i.farm_id !== currentFarm.id).concat(farmInputs.filter(i => i.farm_id === currentFarm.id)),
         farmWeighings: (saved.farmWeighings || []).filter(w => w.farm_id !== currentFarm.id).concat(farmWeighings.filter(w => w.farm_id === currentFarm.id))
@@ -3143,21 +3208,30 @@ function showResetPasswordBox() {
 
       updateNetworkBadge();
       updateInstallUi();
-const hashOrSearch = (window.location.hash || '') + (window.location.search || '');
-  if (hashOrSearch.includes('type=recovery') && typeof showResetPasswordBox === 'function') {
-    showResetPasswordBox();
-  }
-      if (supabaseClient && navigator.onLine) {
+
+      const hashOrSearch = (window.location.hash || '') + (window.location.search || '');
+      if (hashOrSearch.includes('type=recovery') || isPasswordRecoveryMode) {
+        isPasswordRecoveryMode = true;
+        if (typeof showResetPasswordBox === 'function') {
+          showResetPasswordBox();
+        }
+      } else if (supabaseClient && navigator.onLine) {
         try {
           const { data } = await supabaseClient.auth.getSession();
-          if (data?.session?.user) {
-            const saved = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || '{}');
-            farms = saved.farms || [];
-            farmInputs = saved.farmInputs || [];
-            farmWeighings = saved.farmWeighings || [];
+          if (data?.session?.user && !isPasswordRecoveryMode) {
+            const sessionEmail = (data.session.user.email || '').trim().toLowerCase();
+            if (sessionEmail) {
+              localStorage.setItem(STORAGE_EMAIL_KEY, sessionEmail);
+              resetDeviceUserSessionData(sessionEmail);
+            }
+            const storageKey = getCurrentStorageKey();
+            const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+            farms = Array.isArray(saved.farms) ? saved.farms : [];
+            farmInputs = Array.isArray(saved.farmInputs) ? saved.farmInputs : [];
+            farmWeighings = Array.isArray(saved.farmWeighings) ? saved.farmWeighings : [];
             if (!farms.length) {
               farms = [{
-                id: 'farm-1',
+                id: 'farm-' + Date.now(),
                 name: savedProducer || (data.session.user.user_metadata?.farm_name || ''),
                 batch_name: '',
                 weaned_mode: 'calculated',
@@ -3170,8 +3244,10 @@ const hashOrSearch = (window.location.hash || '') + (window.location.search || '
               persistLocalData();
             }
             await syncSubscriptionFromSupabase();
-            showApp();
-            selectFarm(farms[0].id);
+            if (!isPasswordRecoveryMode) {
+              showApp();
+              selectFarm(farms[0].id);
+            }
           }
         } catch (_) {}
       }
