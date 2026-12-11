@@ -1169,7 +1169,25 @@
       !SUPABASE_ANON_KEY.includes('TU_SUPABASE_ANON_KEY')
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
         : null;
+function showResetPasswordBox() {
+  const resetBox = document.getElementById('resetPasswordBox');
+  const msgEl = document.getElementById('authMsg');
+  if (resetBox) resetBox.style.display = 'block';
+  if (msgEl) {
+    msgEl.style.color = 'var(--primary)';
+    msgEl.textContent = 'Enlace verificado. Escribe tu nueva contraseña y guárdala.';
+  }
+}
 
+(function initPasswordRecoveryListener() {
+  if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.auth) return;
+
+  supabaseClient.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      showResetPasswordBox();
+    }
+  });
+})();
     let userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
     let farms = [];
     let currentFarm = null;
@@ -3125,7 +3143,10 @@
 
       updateNetworkBadge();
       updateInstallUi();
-
+const hashOrSearch = (window.location.hash || '') + (window.location.search || '');
+  if (hashOrSearch.includes('type=recovery') && typeof showResetPasswordBox === 'function') {
+    showResetPasswordBox();
+  }
       if (supabaseClient && navigator.onLine) {
         try {
           const { data } = await supabaseClient.auth.getSession();
