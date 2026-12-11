@@ -589,10 +589,10 @@
       <div class="header-actions">
         <button id="syncSubBtn" type="button" class="btn-secondary btn-sm" title="Consulta el estado de suscripción en Supabase" onclick="refreshSubscriptionNow()">Actualizar Estado</button>
         <button id="headerInstallBtn" type="button" class="btn-install btn-sm" onclick="installPwaApp()">📲 Instalar App</button>
-        <button id="upgradeBtn" class="btn-pro btn-sm" onclick="openUpgradeModal()">Activar Plan Pro ($12/mes)</button>
+        <button id="upgradeBtn" class="btn-pro btn-sm" onclick="openUpgradeModal()">Activar Plan Pro ($10/mes)</button>
         <button class="btn-secondary btn-sm" title="Abre el reporte para imprimir o guardar como PDF" onclick="printExecutiveReport()">Imprimir / PDF</button>
         <button class="btn-secondary btn-sm" title="Descarga un archivo .xlsx con Resumen e Insumos" onclick="exportStyledExcel()">Exportar Excel (.xlsx)</button>
-        <button class="btn-secondary btn-sm" onclick="exitToStart()">Inicio</button>
+        <button id="logoutBtn" type="button" class="btn-sm" style="background:#fee2e2; color:#991b1b; border:1px solid #fca5a5;" title="Cierra la sesión actual y vuelve a la pantalla de acceso" onclick="exitToStart(true)">Cerrar Sesión</button>
       </div>
     </header>
 
@@ -1120,22 +1120,37 @@
   <!-- MODAL ACTIVACIÓN PLAN PRO -->
   <div id="upgradeModal" class="modal-backdrop hidden">
     <div class="modal">
-      <h3 style="margin-bottom:0.35rem; color:var(--accent);">Activar PorciCostos Pro ($12/mes)</h3>
+      <h3 style="margin-bottom:0.35rem; color:var(--accent);">Activar PorciCostos Pro</h3>
       <p style="font-size:0.84rem; color:var(--muted); margin-bottom:0.85rem;">
         Granjas ilimitadas, desbloqueo de Sitio 2 y Sitio 3, cortes semanales/quincenales de peso, proyección de capital de arranque hasta 1.ª venta, simulador de sensibilidad y respaldo en archivo.
       </p>
 
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem; margin-bottom:0.9rem;">
+        <div id="planCardMonthly" onclick="selectBillingPlan('monthly')" style="cursor:pointer; border:2px solid var(--border); border-radius:8px; padding:0.75rem; background:#fff; transition:0.15s;">
+          <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--muted);">Plan Mensual</div>
+          <div style="font-size:1.3rem; font-weight:800; color:var(--text); margin:0.15rem 0;">$10 <span style="font-size:0.78rem; font-weight:600; color:var(--muted);">/ mes</span></div>
+          <div style="font-size:0.74rem; color:var(--muted);">Facturación cada 30 días</div>
+        </div>
+
+        <div id="planCardAnnual" onclick="selectBillingPlan('annual')" style="cursor:pointer; border:2px solid var(--accent); border-radius:8px; padding:0.75rem; background:#fffbeb; position:relative; transition:0.15s;">
+          <span style="position:absolute; top:-9px; right:8px; background:var(--accent); color:#fff; font-size:0.65rem; font-weight:700; padding:0.12rem 0.45rem; border-radius:999px;">3 MESES GRATIS</span>
+          <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#92400e;">Plan Anual</div>
+          <div style="font-size:1.3rem; font-weight:800; color:var(--primary); margin:0.15rem 0;">$90 <span style="font-size:0.78rem; font-weight:600; color:#92400e;">/ año</span></div>
+          <div style="font-size:0.74rem; color:#166534; font-weight:600;">$7.50/mes · Ahorras $30</div>
+        </div>
+      </div>
+
       <div class="caldera-alert" style="margin-top:0; margin-bottom:0.9rem;">
         <div>
-          <strong>Activación directa en tu cuenta de Supabase</strong>
-          <p>Al reportar tu pago a <strong>Caldera</strong>, actualizamos tu perfil en Supabase y se activa automáticamente al tocar <strong>"Actualizar Estado"</strong> con internet.</p>
+          <strong>Activación directa en tu cuenta</strong>
+          <p>Al reportar tu pago a <strong>Caldera</strong>, activamos tu suscripción y se desbloquea al tocar <strong>"Actualizar Estado"</strong> con internet.</p>
         </div>
         <div class="caldera-actions">
           <a id="modalCallLink" href="tel:+584145810174" style="text-decoration:none;">
             <button type="button" class="btn-secondary btn-sm">Llamar a Caldera</button>
           </a>
           <a id="modalWaReceiptLink" href="https://wa.me/584145810174" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
-            <button type="button" class="btn-primary btn-sm" style="width:auto;">Reportar Pago por WhatsApp</button>
+            <button type="button" class="btn-primary btn-sm" style="width:auto;">Reportar Pago ($90/año)</button>
           </a>
         </div>
       </div>
@@ -1637,6 +1652,32 @@
       }
     }
 
+    let selectedBillingPlan = 'annual';
+
+    function selectBillingPlan(plan) {
+      selectedBillingPlan = plan === 'monthly' ? 'monthly' : 'annual';
+      const monthlyCard = document.getElementById('planCardMonthly');
+      const annualCard = document.getElementById('planCardAnnual');
+
+      if (monthlyCard) {
+        monthlyCard.style.borderColor = selectedBillingPlan === 'monthly' ? 'var(--primary)' : 'var(--border)';
+        monthlyCard.style.background = selectedBillingPlan === 'monthly' ? '#f0fdf4' : '#fff';
+      }
+      if (annualCard) {
+        annualCard.style.borderColor = selectedBillingPlan === 'annual' ? 'var(--accent)' : 'var(--border)';
+        annualCard.style.background = selectedBillingPlan === 'annual' ? '#fffbeb' : '#fff';
+      }
+
+      const waBtn = document.querySelector('#modalWaReceiptLink button');
+      if (waBtn) {
+        waBtn.textContent = selectedBillingPlan === 'annual'
+          ? 'Reportar Pago ($90/año)'
+          : 'Reportar Pago ($10/mes)';
+      }
+
+      setupContactLinks();
+    }
+
     function setupContactLinks() {
       const callHref = `tel:${CALDERA_PHONE_NUMBER}`;
       document.getElementById('calderaCallLink')?.setAttribute('href', callHref);
@@ -1644,11 +1685,17 @@
 
       const farmLabel = currentFarm ? `${currentFarm.name || 'Granja'} (${currentFarm.batch_name || 'Banda'})` : 'PorciCostos';
       const producer = localStorage.getItem(STORAGE_PRODUCER_KEY) || 'Productor';
-      const waMsg = encodeURIComponent(`Hola Caldera, soy ${producer} desde PorciCostos (${farmLabel}). Quiero solicitar mi clave del Plan Pro o asesoría.`);
-      const waHref = `https://wa.me/${CALDERA_WHATSAPP_NUMBER}?text=${waMsg}`;
+      const accountEmail = localStorage.getItem(STORAGE_EMAIL_KEY) || '';
+      const emailPart = accountEmail ? ` · Cuenta: ${accountEmail}` : '';
+      const planLabel = selectedBillingPlan === 'annual'
+        ? 'Plan Pro Anual ($90/año - 3 meses gratis)'
+        : 'Plan Pro Mensual ($10/mes)';
 
-      document.getElementById('calderaWaLink')?.setAttribute('href', waHref);
-      document.getElementById('modalWaReceiptLink')?.setAttribute('href', waHref);
+      const waConsultMsg = encodeURIComponent(`Hola Caldera, soy ${producer} desde PorciCostos (${farmLabel}). Necesito asesoría técnica sobre mis costos de producción.`);
+      const waPayMsg = encodeURIComponent(`Hola Caldera, soy ${producer} desde PorciCostos (${farmLabel}${emailPart}). Quiero reportar mi pago para activar el ${planLabel}.`);
+
+      document.getElementById('calderaWaLink')?.setAttribute('href', `https://wa.me/${CALDERA_WHATSAPP_NUMBER}?text=${waConsultMsg}`);
+      document.getElementById('modalWaReceiptLink')?.setAttribute('href', `https://wa.me/${CALDERA_WHATSAPP_NUMBER}?text=${waPayMsg}`);
     }
 
     function togglePasswordVisibility(inputId, btnId) {
@@ -1815,13 +1862,18 @@
     }
 
     function openUpgradeModal() {
-      setupContactLinks();
+      selectBillingPlan(selectedBillingPlan);
       const msgEl = document.getElementById('proModalMsg');
       if (msgEl) msgEl.textContent = '';
       document.getElementById('upgradeModal')?.classList.remove('hidden');
     }
 
-    async function exitToStart() {
+    async function exitToStart(askConfirm = true) {
+      if (askConfirm) {
+        const confirmed = confirm('¿Seguro que deseas cerrar sesión? Tus datos locales quedarán guardados en este dispositivo para este correo.');
+        if (!confirmed) return;
+      }
+
       flushSave();
       if (supabaseClient && navigator.onLine) {
         try { await supabaseClient.auth.signOut(); } catch (_) {}
@@ -1839,6 +1891,12 @@
       if (prodInput) prodInput.value = '';
       if (emailInput) emailInput.value = '';
       if (passInput) passInput.value = '';
+
+      const msgEl = document.getElementById('authMsg');
+      if (msgEl) {
+        msgEl.style.color = 'var(--primary)';
+        msgEl.textContent = 'Sesión cerrada correctamente.';
+      }
 
       document.getElementById('appSection').classList.add('hidden');
       document.getElementById('authSection').classList.remove('hidden');
