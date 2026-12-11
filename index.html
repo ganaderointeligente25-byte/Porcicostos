@@ -507,6 +507,113 @@
       }
       @page { size: A4 landscape; margin: 10mm; }
     }
+
+    /* Tarjetas móviles amigables para Insumos Variables y Fijos/MO */
+    .mobile-stage-filter {
+      display: none;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+    .stage-chip {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .stage-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    @media (max-width: 768px) {
+      .mobile-stage-filter { display: flex; }
+      #tab-insumos .table-wrap,
+      #tab-ceba .table-wrap { overflow-x: visible; }
+      #tab-insumos table,
+      #tab-insumos thead,
+      #tab-insumos tbody,
+      #tab-insumos tr,
+      #tab-insumos th,
+      #tab-insumos td,
+      #tab-ceba table,
+      #tab-ceba thead,
+      #tab-ceba tbody,
+      #tab-ceba tr,
+      #tab-ceba th,
+      #tab-ceba td {
+        display: block;
+        width: 100%;
+      }
+      #tab-insumos thead,
+      #tab-ceba thead { display: none; }
+      #tab-insumos tbody tr.insumo-card-row,
+      #tab-ceba tbody tr.weigh-card-row {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-left: 4px solid var(--primary);
+        border-radius: 10px;
+        padding: 0.7rem 0.75rem;
+        margin-bottom: 0.7rem;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      }
+      #tab-ceba tbody tr.weigh-card-row {
+        background: #ffffff;
+      }
+      #tab-insumos tbody tr.insumo-card-row.fixed-card {
+        border-left-color: var(--accent);
+        background: #fffbeb;
+      }
+      #tab-insumos tbody tr.insumo-card-row td,
+      #tab-ceba tbody tr.weigh-card-row td {
+        border: none;
+        padding: 0.28rem 0;
+        text-align: left !important;
+      }
+      #tab-insumos tbody tr.insumo-card-row td[data-label]::before,
+      #tab-ceba tbody tr.weigh-card-row td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 0.14rem;
+      }
+      #tab-insumos tbody tr.insumo-card-row input,
+      #tab-insumos tbody tr.insumo-card-row select,
+      #tab-ceba tbody tr.weigh-card-row input,
+      #tab-ceba tbody tr.weigh-card-row select {
+        font-size: 0.92rem;
+        padding: 0.45rem 0.6rem;
+        min-height: 38px;
+      }
+      #tab-insumos tbody tr.insumo-card-row td.card-subtotal-cell,
+      #tab-ceba tbody tr.weigh-card-row td.card-metric-cell {
+        margin-top: 0.25rem;
+        padding-top: 0.42rem;
+        border-top: 1px dashed #cbd5e1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.92rem;
+      }
+      #tab-insumos tbody tr.insumo-card-row td.card-subtotal-cell::before,
+      #tab-ceba tbody tr.weigh-card-row td.card-metric-cell::before {
+        display: inline;
+        margin-bottom: 0;
+        margin-right: 0.4rem;
+      }
+      #tab-insumos tbody tr.insumo-card-row td.card-delete-cell,
+      #tab-ceba tbody tr.weigh-card-row td.card-delete-cell {
+        text-align: right !important;
+        padding-top: 0.25rem;
+      }
+    }
   </style>
 </head>
 <body>
@@ -931,6 +1038,13 @@
         </h3>
         <div id="inputsFreeNote" class="hint hidden" style="margin-bottom:0.85rem;">
           En Plan Gratis registras los costos de <strong>Sitio 1</strong>. Activa el <strong>Plan Pro</strong> para cargar costos de Sitio 2 y Sitio 3.
+        </div>
+
+        <div id="mobileStageFilter" class="mobile-stage-filter" role="group" aria-label="Filtrar insumos por sitio">
+          <button type="button" class="stage-chip active" data-stage-filter="all" onclick="setMobileStageFilter('all', this)">Todos los Sitios</button>
+          <button type="button" class="stage-chip" data-stage-filter="sitio1_desteto" onclick="setMobileStageFilter('sitio1_desteto', this)">Sitio 1</button>
+          <button type="button" class="stage-chip pro-only-chip" data-stage-filter="sitio2_precebo" onclick="setMobileStageFilter('sitio2_precebo', this)">Sitio 2</button>
+          <button type="button" class="stage-chip pro-only-chip" data-stage-filter="sitio3_ceba" onclick="setMobileStageFilter('sitio3_ceba', this)">Sitio 3</button>
         </div>
 
         <!-- BLOQUE A: COSTOS VARIABLES -->
@@ -2395,14 +2509,42 @@
       </select>`;
     }
 
+    let mobileStageFilter = 'all';
+
+    function setMobileStageFilter(stage, btnEl) {
+      mobileStageFilter = stage || 'all';
+      document.querySelectorAll('#mobileStageFilter .stage-chip').forEach(b => b.classList.remove('active'));
+      if (btnEl) {
+        btnEl.classList.add('active');
+      } else {
+        const match = document.querySelector(`#mobileStageFilter .stage-chip[data-stage-filter="${mobileStageFilter}"]`);
+        if (match) match.classList.add('active');
+      }
+      renderInputsTables();
+    }
+
     function renderInputsTables() {
       const isPro = userProfile.plan_tier === 'pro';
       const varBody = document.getElementById('variableInputsTableBody');
       const fixBody = document.getElementById('fixedInputsTableBody');
 
+      document.querySelectorAll('#mobileStageFilter .pro-only-chip').forEach(chip => {
+        chip.classList.toggle('hidden', !isPro);
+      });
+      if (!isPro && mobileStageFilter !== 'all' && mobileStageFilter !== 'sitio1_desteto') {
+        mobileStageFilter = 'all';
+      }
+
+      const activeFilter = (window.innerWidth <= 768 && mobileStageFilter !== 'all') ? mobileStageFilter : 'all';
+
       const visibleWithIdx = farmInputs
         .map((item, idx) => ({ item, idx }))
-        .filter(({ item }) => isPro || normalizeStage(item.stage) === 'sitio1_desteto');
+        .filter(({ item }) => {
+          const st = normalizeStage(item.stage);
+          if (!isPro && st !== 'sitio1_desteto') return false;
+          if (activeFilter !== 'all' && st !== activeFilter) return false;
+          return true;
+        });
 
       const varRows = visibleWithIdx.filter(({ item }) => !isFixedItem(item));
       const fixRows = visibleWithIdx.filter(({ item }) => isFixedItem(item));
@@ -2414,23 +2556,23 @@
           const st = normalizeStage(item.stage);
           const statusVal = item.status || 'executed';
           const cat = (item.category === 'sanidad' || item.category === 'genetica') ? item.category : 'alimento';
-          return `<tr>
-            <td>${buildStageSelect(idx, st, isPro)}</td>
-            <td><select onchange="updateInputItem(${idx}, 'status', this.value)">
+          return `<tr class="insumo-card-row">
+            <td data-label="Sitio / Etapa">${buildStageSelect(idx, st, isPro)}</td>
+            <td data-label="Estado"><select onchange="updateInputItem(${idx}, 'status', this.value)">
               <option value="executed" ${statusVal === 'executed' ? 'selected' : ''}>Ejecutado</option>
               <option value="planned" ${statusVal === 'planned' ? 'selected' : ''}>Pendiente</option>
             </select></td>
-            <td><select onchange="updateInputItem(${idx}, 'category', this.value)">
+            <td data-label="Rubro"><select onchange="updateInputItem(${idx}, 'category', this.value)">
               <option value="alimento" ${cat === 'alimento' ? 'selected' : ''}>Alimento</option>
               <option value="sanidad" ${cat === 'sanidad' ? 'selected' : ''}>Sanidad</option>
               <option value="genetica" ${cat === 'genetica' ? 'selected' : ''}>Genética</option>
             </select></td>
-            <td><input type="text" value="${escapeHtml(item.name)}" placeholder="Ej. Saco Gestación" onchange="updateInputItem(${idx}, 'name', this.value)" /></td>
-            <td class="num"><input type="number" step="0.01" min="0" value="${item.package_cost}" onchange="updateInputItem(${idx}, 'package_cost', parseFloat(this.value)||0)" /></td>
-            <td class="num"><input type="number" step="1" min="1" value="${item.package_units}" onchange="updateInputItem(${idx}, 'package_units', Math.max(1, parseFloat(this.value)||1))" /></td>
-            <td class="num"><input type="number" step="0.01" min="0" value="${item.units_used}" onchange="updateInputItem(${idx}, 'units_used', parseFloat(this.value)||0)" /></td>
-            <td class="num" style="font-weight:700;">$${calcRowSubtotal(item).toFixed(2)}</td>
-            <td><button class="btn-danger-text" onclick="deleteInputRow(${idx})">✕</button></td>
+            <td data-label="Concepto"><input type="text" value="${escapeHtml(item.name)}" placeholder="Ej. Saco Gestación" onchange="updateInputItem(${idx}, 'name', this.value)" /></td>
+            <td class="num" data-label="Costo por Envase ($)"><input type="number" step="0.01" min="0" value="${item.package_cost}" onchange="updateInputItem(${idx}, 'package_cost', parseFloat(this.value)||0)" /></td>
+            <td class="num" data-label="Unidades / Dosis por Envase"><input type="number" step="1" min="1" value="${item.package_units}" onchange="updateInputItem(${idx}, 'package_units', Math.max(1, parseFloat(this.value)||1))" /></td>
+            <td class="num" data-label="Cantidad Usada en Banda"><input type="number" step="0.01" min="0" value="${item.units_used}" onchange="updateInputItem(${idx}, 'units_used', parseFloat(this.value)||0)" /></td>
+            <td class="num card-subtotal-cell" data-label="Subtotal Banda" style="font-weight:700; color:var(--primary);">$${calcRowSubtotal(item).toFixed(2)}</td>
+            <td class="card-delete-cell"><button type="button" class="btn-danger-text" onclick="deleteInputRow(${idx})">✕ Eliminar</button></td>
           </tr>`;
         }).join('');
       }
@@ -2442,17 +2584,17 @@
           const st = normalizeStage(item.stage);
           const statusVal = item.status || 'executed';
           const divVal = Math.max(1, parseFloat(item.annual_pigs_divisor) || 1);
-          return `<tr>
-            <td>${buildStageSelect(idx, st, isPro)}</td>
-            <td><select onchange="updateInputItem(${idx}, 'status', this.value)">
+          return `<tr class="insumo-card-row fixed-card">
+            <td data-label="Sitio / Etapa">${buildStageSelect(idx, st, isPro)}</td>
+            <td data-label="Estado"><select onchange="updateInputItem(${idx}, 'status', this.value)">
               <option value="executed" ${statusVal === 'executed' ? 'selected' : ''}>Ejecutado</option>
               <option value="planned" ${statusVal === 'planned' ? 'selected' : ''}>Pendiente</option>
             </select></td>
-            <td><input type="text" value="${escapeHtml(item.name)}" placeholder="Ej. 2 Operarios Granja" onchange="updateInputItem(${idx}, 'name', this.value)" /></td>
-            <td class="num"><input type="number" step="1" min="0" value="${item.annual_cost}" onchange="updateInputItem(${idx}, 'annual_cost', parseFloat(this.value)||0)" /></td>
-            <td class="num"><input type="number" step="1" min="1" value="${divVal}" onchange="updateInputItem(${idx}, 'annual_pigs_divisor', Math.max(1, parseFloat(this.value)||1))" /></td>
-            <td class="num" style="font-weight:700;">$${calcRowSubtotal(item).toFixed(2)}</td>
-            <td><button class="btn-danger-text" onclick="deleteInputRow(${idx})">✕</button></td>
+            <td data-label="Concepto"><input type="text" value="${escapeHtml(item.name)}" placeholder="Ej. 2 Operarios Granja" onchange="updateInputItem(${idx}, 'name', this.value)" /></td>
+            <td class="num" data-label="Gasto Anual ($)"><input type="number" step="1" min="0" value="${item.annual_cost}" onchange="updateInputItem(${idx}, 'annual_cost', parseFloat(this.value)||0)" /></td>
+            <td class="num" data-label="Bandas / Lotes por Año"><input type="number" step="1" min="1" value="${divVal}" onchange="updateInputItem(${idx}, 'annual_pigs_divisor', Math.max(1, parseFloat(this.value)||1))" /></td>
+            <td class="num card-subtotal-cell" data-label="Costo por Banda" style="font-weight:700; color:#92400e;">$${calcRowSubtotal(item).toFixed(2)}</td>
+            <td class="card-delete-cell"><button type="button" class="btn-danger-text" onclick="deleteInputRow(${idx})">✕ Eliminar</button></td>
           </tr>`;
         }).join('');
       }
@@ -2563,18 +2705,18 @@
         tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--muted);">Sin cortes registrados.</td></tr>`;
         return;
       }
-      tbody.innerHTML = stats.enriched.map((r, i) => `<tr>
-        <td><input type="text" value="${escapeHtml(r.period_label || '')}" onchange="updateWeighingRow(${i}, 'period_label', this.value)" /></td>
-        <td><input type="date" value="${escapeHtml(r.weigh_date || '')}" onchange="updateWeighingRow(${i}, 'weigh_date', this.value)" /></td>
-        <td class="num"><input type="number" step="0.1" value="${r.avg}" onchange="updateWeighingRow(${i}, 'avg_weight_kg', parseFloat(this.value)||0)" /></td>
-        <td class="num"><input type="number" step="1" min="1" value="${r.heads}" onchange="updateWeighingRow(${i}, 'head_count', Math.max(1, parseFloat(this.value)||1))" /></td>
-        <td class="num">${r.batchKg.toFixed(1)}</td>
-        <td class="num"><input type="number" step="0.5" value="${r.feedKg}" onchange="updateWeighingRow(${i}, 'feed_kg', Math.max(0, parseFloat(this.value)||0))" /></td>
-        <td class="num"><input type="number" step="1" min="0" value="${r.deaths}" onchange="updateWeighingRow(${i}, 'deaths_period', Math.max(0, parseFloat(this.value)||0))" /></td>
-        <td class="num">${i === 0 ? '—' : (r.periodGainKg >= 0 ? '+' : '') + r.periodGainKg.toFixed(1)}</td>
-        <td class="num">${r.periodCa !== null ? r.periodCa.toFixed(2) + ' : 1' : '—'}</td>
-        <td class="num" style="font-weight:700; color:var(--primary);">${r.cumCa !== null ? r.cumCa.toFixed(2) + ' : 1' : '—'}</td>
-        <td><button class="btn-danger-text" onclick="deleteWeighingRow(${i})">✕</button></td>
+      tbody.innerHTML = stats.enriched.map((r, i) => `<tr class="weigh-card-row">
+        <td data-label="Corte / Etapa"><input type="text" value="${escapeHtml(r.period_label || '')}" placeholder="Ej. Corte 1 (Sem. 4)" onchange="updateWeighingRow(${i}, 'period_label', this.value)" /></td>
+        <td data-label="Fecha de Pesaje"><input type="date" value="${escapeHtml(r.weigh_date || '')}" onchange="updateWeighingRow(${i}, 'weigh_date', this.value)" /></td>
+        <td class="num" data-label="Peso Promedio (kg)"><input type="number" step="0.1" value="${r.avg}" onchange="updateWeighingRow(${i}, 'avg_weight_kg', parseFloat(this.value)||0)" /></td>
+        <td class="num" data-label="Cantidad de Cerdos"><input type="number" step="1" min="1" value="${r.heads}" onchange="updateWeighingRow(${i}, 'head_count', Math.max(1, parseFloat(this.value)||1))" /></td>
+        <td class="num card-metric-cell" data-label="Peso Total del Lote (kg)" style="font-weight:600;">${r.batchKg.toFixed(1)} kg</td>
+        <td class="num" data-label="Alimento Consumido (kg)"><input type="number" step="0.5" value="${r.feedKg}" onchange="updateWeighingRow(${i}, 'feed_kg', Math.max(0, parseFloat(this.value)||0))" /></td>
+        <td class="num" data-label="Bajas en el Período"><input type="number" step="1" min="0" value="${r.deaths}" onchange="updateWeighingRow(${i}, 'deaths_period', Math.max(0, parseFloat(this.value)||0))" /></td>
+        <td class="num card-metric-cell" data-label="Ganancia del Corte (kg)">${i === 0 ? '—' : (r.periodGainKg >= 0 ? '+' : '') + r.periodGainKg.toFixed(1) + ' kg'}</td>
+        <td class="num card-metric-cell" data-label="CA del Corte">${r.periodCa !== null ? r.periodCa.toFixed(2) + ' : 1' : '—'}</td>
+        <td class="num card-metric-cell" data-label="CA Acumulada" style="font-weight:700; color:var(--primary);">${r.cumCa !== null ? r.cumCa.toFixed(2) + ' : 1' : '—'}</td>
+        <td class="card-delete-cell"><button type="button" class="btn-danger-text" onclick="deleteWeighingRow(${i})">✕ Eliminar</button></td>
       </tr>`).join('');
     }
 
@@ -3314,6 +3456,12 @@
         navigator.serviceWorker.register('./service-worker.js').catch((err) => {
           console.warn('Service Worker no registrado:', err);
         });
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (currentFarm && !document.getElementById('tab-insumos')?.classList.contains('hidden')) {
+        renderInputsTables();
       }
     });
   </script>
