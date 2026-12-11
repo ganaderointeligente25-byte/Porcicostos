@@ -562,6 +562,15 @@
     </small>
 
     <p id="authMsg" style="margin-top:0.65rem; font-size:0.82rem; color:var(--danger); text-align:center;"></p>
+    <div id="resetPasswordBox" style="display:none; margin-top:0.85rem; padding:0.75rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface);">
+      <label for="newPasswordInput" style="display:block; margin-bottom:0.35rem; font-size:0.85rem; font-weight:600;">
+        Nueva Contraseña
+      </label>
+      <input type="password" id="newPasswordInput" placeholder="Escribe tu nueva contraseña (mínimo 6 caracteres)" autocomplete="new-password" style="width:100%; margin-bottom:0.5rem;" />
+      <button type="button" id="saveNewPasswordBtn" class="btn-primary" onclick="handleUpdatePassword()" style="width:100%;">
+        Guardar Nueva Contraseña
+      </button>
+    </div>
   </div>
 
   <!-- APP PRINCIPAL -->
@@ -1815,7 +1824,60 @@
   msgEl.style.color = 'var(--success)';
   msgEl.textContent = 'Listo. Te enviamos un enlace para restablecer tu contraseña; revisa tu correo y la carpeta de spam.';
     }
-    
+    async function handleUpdatePassword() {
+  const passInput = document.getElementById('newPasswordInput');
+  const msgEl = document.getElementById('authMsg');
+  const resetBox = document.getElementById('resetPasswordBox');
+  const newPassword = (passInput ? passInput.value : '').trim();
+
+  if (!msgEl) return;
+
+  if (!newPassword || newPassword.length < 6) {
+    msgEl.style.color = 'var(--danger)';
+    msgEl.textContent = 'La nueva contraseña debe tener al menos 6 caracteres.';
+    if (passInput) passInput.focus();
+    return;
+  }
+
+  if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.auth) {
+    msgEl.style.color = 'var(--danger)';
+    msgEl.textContent = 'No hay conexión activa con el servicio de cuentas.';
+    return;
+  }
+
+  msgEl.style.color = 'var(--muted)';
+  msgEl.textContent = 'Guardando tu nueva contraseña...';
+
+  const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+
+  if (error) {
+    msgEl.style.color = 'var(--danger)';
+    msgEl.textContent = 'No se pudo actualizar la contraseña: ' + error.message;
+    return;
+  }
+
+  if (passInput) passInput.value = '';
+  if (resetBox) resetBox.style.display = 'none';
+
+  msgEl.style.color = 'var(--success)';
+  msgEl.textContent = 'Contraseña actualizada con éxito. Ya puedes iniciar sesión con tu nueva clave.';
+}
+
+(function initPasswordRecoveryListener() {
+  if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.auth) return;
+
+  supabaseClient.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      const resetBox = document.getElementById('resetPasswordBox');
+      const msgEl = document.getElementById('authMsg');
+      if (resetBox) resetBox.style.display = 'block';
+      if (msgEl) {
+        msgEl.style.color = 'var(--primary)';
+        msgEl.textContent = 'Enlace verificado. Escribe tu nueva contraseña y guárdala.';
+      }
+    }
+  });
+})();
     async function enterAppLocal() {
       const msgEl = document.getElementById('authMsg');
       if (msgEl) msgEl.textContent = '';
