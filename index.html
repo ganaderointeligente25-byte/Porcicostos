@@ -508,7 +508,6 @@
       @page { size: A4 landscape; margin: 10mm; }
     }
 
-    /* Tarjetas móviles amigables para Insumos Variables y Fijos/MO */
     .mobile-stage-filter {
       display: none;
       gap: 0.35rem;
@@ -637,7 +636,7 @@
       </small>
     </div>
 
-        <div class="form-group">
+    <div class="form-group">
       <label for="producerNameInput">Nombre de la Granja o Productor</label>
       <input type="text" id="producerNameInput" placeholder="Ej. Granja La Negrita" />
     </div>
@@ -1293,6 +1292,17 @@
       ((window.location.hash || '') + (window.location.search || '')).includes('type=recovery')
     );
 
+    let userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
+    let farms = [];
+    let currentFarm = null;
+    let farmInputs = [];
+    let farmWeighings = [];
+    let saveTimer = null;
+    let chartInstance = null;
+    let deferredInstallPrompt = null;
+    let selectedBillingPlan = 'annual';
+    let mobileStageFilter = 'all';
+
     function getCurrentStorageKey() {
       const email = (localStorage.getItem(STORAGE_EMAIL_KEY) || '').trim().toLowerCase();
       return email ? `${STORAGE_DATA_KEY}_${email}` : `${STORAGE_DATA_KEY}_guest`;
@@ -1348,7 +1358,7 @@
     }
 
     (function initPasswordRecoveryListener() {
-      if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.auth) return;
+      if (!supabaseClient || !supabaseClient.auth) return;
 
       supabaseClient.auth.onAuthStateChange((event) => {
         const hashOrSearch = (window.location.hash || '') + (window.location.search || '');
@@ -1357,14 +1367,6 @@
         }
       });
     })();
-    let userProfile = { plan_tier: 'free', subscription_status: 'inactive' };
-    let farms = [];
-    let currentFarm = null;
-    let farmInputs = [];
-    let farmWeighings = [];
-    let saveTimer = null;
-    let chartInstance = null;
-    let deferredInstallPrompt = null;
 
     const normalizeStage = s => (s === 'sitio1_desteto' || s === 'sitio2_precebo') ? s : 'sitio3_ceba';
 
@@ -1766,8 +1768,6 @@
       }
     }
 
-    let selectedBillingPlan = 'annual';
-
     function selectBillingPlan(plan) {
       selectedBillingPlan = plan === 'monthly' ? 'monthly' : 'annual';
       const monthlyCard = document.getElementById('planCardMonthly');
@@ -1977,8 +1977,6 @@
 
     function openUpgradeModal() {
       selectBillingPlan(selectedBillingPlan);
-      const msgEl = document.getElementById('proModalMsg');
-      if (msgEl) msgEl.textContent = '';
       document.getElementById('upgradeModal')?.classList.remove('hidden');
     }
 
@@ -2033,99 +2031,85 @@
     }
 
     async function handleForgotPassword() {
-  const emailInput = document.getElementById('authEmailInput');
-  const msgEl = document.getElementById('authMsg');
-  const email = (emailInput ? emailInput.value : '').trim();
-
-  if (!msgEl) return;
-
-  if (!email) {
-    msgEl.style.color = 'var(--danger)';
-    msgEl.textContent = 'Escribe primero tu correo de cuenta arriba y luego toca "¿Olvidaste tu contraseña?".';
-    if (emailInput) emailInput.focus();
-    return;
-  }
-
-  if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.auth) {
-    msgEl.style.color = 'var(--danger)';
-    msgEl.textContent = 'No se pudo conectar con el servicio de recuperación en este momento.';
-    return;
-  }
-
-  msgEl.style.color = 'var(--muted)';
-  msgEl.textContent = 'Enviando enlace de recuperación a tu correo...';
-
-  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin
-  });
-
-  if (error) {
-    msgEl.style.color = 'var(--danger)';
-    msgEl.textContent = 'No se pudo enviar el correo de recuperación: ' + error.message;
-    return;
-  }
-
-  msgEl.style.color = 'var(--success)';
-  msgEl.textContent = 'Listo. Te enviamos un enlace para restablecer tu contraseña; revisa tu correo y la carpeta de spam.';
-    }
-    async function handleUpdatePassword() {
-  const passInput = document.getElementById('newPasswordInput');
-  const msgEl = document.getElementById('authMsg');
-  const resetBox = document.getElementById('resetPasswordBox');
-  const newPassword = (passInput ? passInput.value : '').trim();
-
-  if (!msgEl) return;
-
-  if (!newPassword || newPassword.length < 6) {
-    msgEl.style.color = 'var(--danger)';
-    msgEl.textContent = 'La nueva contraseña debe tener al menos 6 caracteres.';
-    if (passInput) passInput.focus();
-    return;
-  }
-
-  if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.auth) {
-    msgEl.style.color = 'var(--danger)';
-    msgEl.textContent = 'No hay conexión activa con el servicio de cuentas.';
-    return;
-  }
-
-  msgEl.style.color = 'var(--muted)';
-  msgEl.textContent = 'Guardando tu nueva contraseña...';
-
-  const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
-
-  if (error) {
-    msgEl.style.color = 'var(--danger)';
-    msgEl.textContent = 'No se pudo actualizar la contraseña: ' + error.message;
-    return;
-  }
-
-  isPasswordRecoveryMode = false;
-  if (window.location.hash && window.location.hash.includes('type=recovery')) {
-    history.replaceState(null, '', window.location.pathname + window.location.search);
-  }
-  if (passInput) passInput.value = '';
-  if (resetBox) resetBox.style.display = 'none';
-
-  msgEl.style.color = 'var(--success)';
-  msgEl.textContent = 'Contraseña actualizada con éxito. Ya puedes iniciar sesión con tu nueva clave.';
-}
-
-(function initPasswordRecoveryListener() {
-  if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.auth) return;
-
-  supabaseClient.auth.onAuthStateChange((event) => {
-    if (event === 'PASSWORD_RECOVERY') {
-      const resetBox = document.getElementById('resetPasswordBox');
+      const emailInput = document.getElementById('authEmailInput');
       const msgEl = document.getElementById('authMsg');
-      if (resetBox) resetBox.style.display = 'block';
-      if (msgEl) {
-        msgEl.style.color = 'var(--primary)';
-        msgEl.textContent = 'Enlace verificado. Escribe tu nueva contraseña y guárdala.';
+      const email = (emailInput ? emailInput.value : '').trim();
+
+      if (!msgEl) return;
+
+      if (!email) {
+        msgEl.style.color = 'var(--danger)';
+        msgEl.textContent = 'Escribe primero tu correo de cuenta arriba y luego toca "¿Olvidaste tu contraseña?".';
+        if (emailInput) emailInput.focus();
+        return;
       }
+
+      if (!supabaseClient || !supabaseClient.auth) {
+        msgEl.style.color = 'var(--danger)';
+        msgEl.textContent = 'No se pudo conectar con el servicio de recuperación en este momento.';
+        return;
+      }
+
+      msgEl.style.color = 'var(--muted)';
+      msgEl.textContent = 'Enviando enlace de recuperación a tu correo...';
+
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin
+      });
+
+      if (error) {
+        msgEl.style.color = 'var(--danger)';
+        msgEl.textContent = 'No se pudo enviar el correo de recuperación: ' + error.message;
+        return;
+      }
+
+      msgEl.style.color = 'var(--success)';
+      msgEl.textContent = 'Listo. Te enviamos un enlace para restablecer tu contraseña; revisa tu correo y la carpeta de spam.';
     }
-  });
-})();
+
+    async function handleUpdatePassword() {
+      const passInput = document.getElementById('newPasswordInput');
+      const msgEl = document.getElementById('authMsg');
+      const resetBox = document.getElementById('resetPasswordBox');
+      const newPassword = (passInput ? passInput.value : '').trim();
+
+      if (!msgEl) return;
+
+      if (!newPassword || newPassword.length < 6) {
+        msgEl.style.color = 'var(--danger)';
+        msgEl.textContent = 'La nueva contraseña debe tener al menos 6 caracteres.';
+        if (passInput) passInput.focus();
+        return;
+      }
+
+      if (!supabaseClient || !supabaseClient.auth) {
+        msgEl.style.color = 'var(--danger)';
+        msgEl.textContent = 'No hay conexión activa con el servicio de cuentas.';
+        return;
+      }
+
+      msgEl.style.color = 'var(--muted)';
+      msgEl.textContent = 'Guardando tu nueva contraseña...';
+
+      const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+
+      if (error) {
+        msgEl.style.color = 'var(--danger)';
+        msgEl.textContent = 'No se pudo actualizar la contraseña: ' + error.message;
+        return;
+      }
+
+      isPasswordRecoveryMode = false;
+      if (window.location.hash && window.location.hash.includes('type=recovery')) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      if (passInput) passInput.value = '';
+      if (resetBox) resetBox.style.display = 'none';
+
+      msgEl.style.color = 'var(--success)';
+      msgEl.textContent = 'Contraseña actualizada con éxito. Ya puedes iniciar sesión con tu nueva clave.';
+    }
+
     async function enterAppLocal() {
       const msgEl = document.getElementById('authMsg');
       if (msgEl) msgEl.textContent = '';
@@ -2345,7 +2329,7 @@
           return;
         }
 
-        const confirmLoad = confirm(`¿Cargar los datos del respaldo en la granja actual? Esto reemplazará los valores actuales.`);
+        const confirmLoad = confirm('¿Cargar los datos del respaldo en la granja actual? Esto reemplazará los valores actuales.');
         if (!confirmLoad) return;
 
         currentFarm.name = data.farm.name || '';
@@ -2508,8 +2492,6 @@
         <option value="sitio3_ceba" ${st === 'sitio3_ceba' ? 'selected' : ''}>Sitio 3</option>
       </select>`;
     }
-
-    let mobileStageFilter = 'all';
 
     function setMobileStageFilter(stage, btnEl) {
       mobileStageFilter = stage || 'all';
@@ -3023,7 +3005,7 @@
           ? 'Modo compra externa de lechón.'
           : `${m.totalHerdSows.toFixed(0)} hembras × $${(currentFarm.params.valor_cerda || 0).toFixed(0)}/cerda.`;
         document.getElementById('capexWorkingCost').textContent = `$${m.workingCapitalBatches.toFixed(2)}`;
-        document.getElementById('capexWorkingDetail').textContent = `Flujo operativo S1+S2+S3 hasta 1.ª venta.`;
+        document.getElementById('capexWorkingDetail').textContent = 'Flujo operativo S1+S2+S3 hasta 1.ª venta.';
         document.getElementById('capexTotalRequired').textContent = `$${m.totalStartupCapital.toFixed(2)}`;
         document.getElementById('capexIngresosFirstSale').textContent = `Ingreso est. 1.ª venta: $${m.firstSaleRevenueEst.toFixed(2)}`;
       }
@@ -3412,9 +3394,7 @@
       const hashOrSearch = (window.location.hash || '') + (window.location.search || '');
       if (hashOrSearch.includes('type=recovery') || isPasswordRecoveryMode) {
         isPasswordRecoveryMode = true;
-        if (typeof showResetPasswordBox === 'function') {
-          showResetPasswordBox();
-        }
+        showResetPasswordBox();
       } else if (supabaseClient && navigator.onLine) {
         try {
           const { data } = await supabaseClient.auth.getSession();
