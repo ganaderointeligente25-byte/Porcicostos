@@ -973,14 +973,24 @@
             </div>
           </div>
 
-          <!-- CORTES PERIÓDICOS DE PESO Y ALIMENTO -->
+          <!-- CORTES PERIÓDICOS DE PESO, EDAD/DÍAS Y CURVA GENÉTICA -->
           <div class="sub-box">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.65rem; margin-bottom:0.65rem;">
               <div>
-                <h4 style="margin:0;">Cortes de Peso y Alimento (Semanal / Quincenal)</h4>
+                <h4 style="margin:0;">Cortes de Peso, Edad / Días y Curva Genética (Real vs. Deber Ser)</h4>
                 <small class="hint" id="weighSummaryHint">Sin cortes registrados.</small>
               </div>
-              <button id="addWeighBtn" class="btn-primary btn-sm" onclick="addWeighingRow()">+ Agregar Corte</button>
+              <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                <div style="min-width:215px;">
+                  <label for="geneticsCurveSelect" style="font-size:0.7rem; margin-bottom:0.15rem;">Genética / Cruce de Referencia</label>
+                  <select id="geneticsCurveSelect" onchange="onGeneticsCurveChange(this.value)">
+                    <option value="pietrain_duroc_f1">Pietrain × F1 Maternal (Hitos Base)</option>
+                    <option value="topigs_terminal_f1">Topigs Norsvin / Duroc × Pietrain</option>
+                    <option value="pietrain_puro_magro">Pietrain / Terminal Magro Alto</option>
+                  </select>
+                </div>
+                <button id="addWeighBtn" class="btn-primary btn-sm" onclick="addWeighingRow()">+ Agregar Corte</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table>
@@ -988,7 +998,10 @@
                   <tr>
                     <th>Corte</th>
                     <th>Fecha</th>
+                    <th class="num">Edad / Días</th>
                     <th class="num">Peso Prom. (kg)</th>
+                    <th class="num">Ref. Deber Ser (kg)</th>
+                    <th class="num">Desvío (kg)</th>
                     <th class="num">Cerdos</th>
                     <th class="num">Peso Lote (kg)</th>
                     <th class="num">Alimento (kg)</th>
@@ -1001,6 +1014,18 @@
                 </thead>
                 <tbody id="weighingsTableBody"></tbody>
               </table>
+            </div>
+
+            <div style="margin-top:0.9rem; background:#ffffff; border:1px solid var(--border); border-radius:8px; padding:0.75rem 0.9rem;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.45rem;">
+                <strong style="font-size:0.86rem; color:var(--primary);">Curva de Crecimiento: Peso Real vs. Referencia Genética ("Deber Ser")</strong>
+                <span id="geneticsBenchmarkSummary" style="font-size:0.76rem; color:#475569; font-weight:600;">
+                  Hitos: 21d ≥ 5.5 kg · 28d ≥ 6.5 kg · 70d (10 sem.) ≥ 28.0 kg · 150–170d ≥ 95–105 kg
+                </span>
+              </div>
+              <div style="position:relative; height:250px; width:100%;">
+                <canvas id="growthCurveChart"></canvas>
+              </div>
             </div>
           </div>
 
@@ -1082,7 +1107,7 @@
         <div class="cost-block-header">
           <div>
             <div class="cost-block-title fixed">B. Costos Fijos y Mano de Obra (Sueldos, Electricidad, Mantenimiento)</div>
-            <small class="hint">Fórmula: Gasto Anual ($) ÷ Bandas o Lotes al Año (Ej. $7,200/año ÷ 12 bandas = $600 por banda).</small>
+            <small class="hint">Fórmula: Gasto Anual ($) ÷ Bandas o Lotes al Año. Si eliges <strong>Granja</strong>, se reparte en partes iguales (1/3 S1, 1/3 S2 y 1/3 S3) para no inflar un solo sitio.</small>
           </div>
           <button type="button" class="btn-pro btn-sm" onclick="addFixedRow()">+ Agregar Mano de Obra / Fijo</button>
         </div>
@@ -1278,7 +1303,6 @@
   </div>
 
   <script>
-    // --- CONFIGURACIÓN SUPABASE ---
     const SUPABASE_URL = 'https://bnqjlyiftuolyxuzhaei.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_Acm4_vYg2HtrLK-e9OFkKw_RAdBiRlX';
 
@@ -1302,6 +1326,7 @@
     let farmWeighings = [];
     let saveTimer = null;
     let chartInstance = null;
+    let growthChartInstance = null;
     let deferredInstallPrompt = null;
     let selectedBillingPlan = 'annual';
     let mobileStageFilter = 'all';
@@ -1371,7 +1396,32 @@
       });
     })();
 
-    const normalizeStage = s => (s === 'sitio1_desteto' || s === 'sitio2_precebo') ? s : 'sitio3_ceba';
+    function normalizeStage(s, isFixed = false) {
+      if (isFixed && s === 'granja') return 'granja';
+      if (s === 'sitio1_desteto' || s === 'sitio2_precebo') return s;
+      return 'sitio3_ceba';
+    }
+
+    function buildStageSelect(idx, st, isPro, allowGranja = false) {
+      if (!isPro && !allowGranja) {
+        return `<select disabled><option value="sitio1_desteto" selected>Sitio 1</option></select>`;
+      }
+      if (allowGranja && !isPro) {
+        return `<select onchange="updateInputItem(${idx}, 'stage', this.value, true)">
+          <option value="granja" ${st === 'granja' ? 'selected' : ''}>Granja (Prorrateo S1/S2/S3)</option>
+          <option value="sitio1_desteto" ${st === 'sitio1_desteto' ? 'selected' : ''}>Sitio 1</option>
+        </select>`;
+      }
+      const granjaOpt = allowGranja
+        ? `<option value="granja" ${st === 'granja' ? 'selected' : ''}>Granja (Prorrateo S1/S2/S3)</option>`
+        : '';
+      return `<select onchange="updateInputItem(${idx}, 'stage', this.value, ${allowGranja ? 'true' : 'false'})">
+        ${granjaOpt}
+        <option value="sitio1_desteto" ${st === 'sitio1_desteto' ? 'selected' : ''}>Sitio 1</option>
+        <option value="sitio2_precebo" ${st === 'sitio2_precebo' ? 'selected' : ''}>Sitio 2</option>
+        <option value="sitio3_ceba" ${st === 'sitio3_ceba' ? 'selected' : ''}>Sitio 3</option>
+      </select>`;
+    }
 
     function isStandaloneApp() {
       return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -2167,6 +2217,7 @@
           buy_external_piglets: false,
           external_piglet_cost: 0,
           madres_manual_override: false,
+          genetics_curve: 'pietrain_duroc_f1',
           params: getBlankParams()
         }];
         farmInputs = [];
@@ -2243,6 +2294,7 @@
       currentFarm = farms.find(f => f.id === farmId);
       if (!currentFarm) return;
       currentFarm.params = { ...getBlankParams(), ...(currentFarm.params || {}) };
+      if (!currentFarm.genetics_curve) currentFarm.genetics_curve = 'pietrain_duroc_f1';
 
       const saved = JSON.parse(localStorage.getItem(getCurrentStorageKey()) || '{}');
       farmInputs = (saved.farmInputs || []).filter(i => i.farm_id === farmId);
@@ -2274,6 +2326,7 @@
         buy_external_piglets: false,
         external_piglet_cost: 0,
         madres_manual_override: false,
+        genetics_curve: 'pietrain_duroc_f1',
         params: getBlankParams()
       });
       const storageKey = getCurrentStorageKey();
@@ -2302,6 +2355,7 @@
           buy_external_piglets: Boolean(currentFarm.buy_external_piglets),
           external_piglet_cost: Number(currentFarm.external_piglet_cost) || 0,
           madres_manual_override: Boolean(currentFarm.madres_manual_override),
+          genetics_curve: currentFarm.genetics_curve || 'pietrain_duroc_f1',
           params: currentFarm.params
         },
         inputs: farmInputs.map(({ id, farm_id, ...rest }) => rest),
@@ -2350,6 +2404,7 @@
         currentFarm.buy_external_piglets = Boolean(data.farm.buy_external_piglets);
         currentFarm.external_piglet_cost = Number(data.farm.external_piglet_cost) || 0;
         currentFarm.madres_manual_override = Boolean(data.farm.madres_manual_override);
+        currentFarm.genetics_curve = data.farm.genetics_curve || 'pietrain_duroc_f1';
         currentFarm.params = { ...getBlankParams(), ...(data.farm.params || {}) };
 
         farmInputs = data.inputs.map((item, idx) => ({
@@ -2389,6 +2444,9 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
       recalculate();
+      if (tabId === 'tab-ceba' && userProfile.plan_tier === 'pro') {
+        renderWeighingsTable();
+      }
     }
 
     function populateForm() {
@@ -2399,6 +2457,8 @@
       document.getElementById('directWeanedInput').value = currentFarm.direct_weaned_per_batch ?? 0;
       document.getElementById('buyExternalSelect').value = String(Boolean(currentFarm.buy_external_piglets));
       document.getElementById('externalPigletInput').value = currentFarm.external_piglet_cost ?? 0;
+      const gSel = document.getElementById('geneticsCurveSelect');
+      if (gSel) gSel.value = currentFarm.genetics_curve || 'pietrain_duroc_f1';
       Object.keys(p).forEach(k => {
         const el = document.getElementById('p_' + k);
         if (el) el.value = p[k] ?? 0;
@@ -2493,17 +2553,6 @@
       return (pkgCost / pkgUnits) * used;
     }
 
-    function buildStageSelect(idx, st, isPro) {
-      if (!isPro) {
-        return `<select disabled><option value="sitio1_desteto" selected>Sitio 1</option></select>`;
-      }
-      return `<select onchange="updateInputItem(${idx}, 'stage', this.value)">
-        <option value="sitio1_desteto" ${st === 'sitio1_desteto' ? 'selected' : ''}>Sitio 1</option>
-        <option value="sitio2_precebo" ${st === 'sitio2_precebo' ? 'selected' : ''}>Sitio 2</option>
-        <option value="sitio3_ceba" ${st === 'sitio3_ceba' ? 'selected' : ''}>Sitio 3</option>
-      </select>`;
-    }
-
     function setMobileStageFilter(stage, btnEl) {
       mobileStageFilter = stage || 'all';
       document.querySelectorAll('#mobileStageFilter .stage-chip').forEach(b => b.classList.remove('active'));
@@ -2543,7 +2592,12 @@
       const visibleWithIdx = farmInputs
         .map((item, idx) => ({ item, idx }))
         .filter(({ item }) => {
-          const st = normalizeStage(item.stage);
+          const fixed = isFixedItem(item);
+          const st = normalizeStage(item.stage, fixed);
+          if (fixed && st === 'granja') {
+            if (activeFilter !== 'all' && activeFilter !== 'sitio1_desteto' && activeFilter !== 'sitio2_precebo' && activeFilter !== 'sitio3_ceba') return false;
+            return true;
+          }
           if (!isPro && st !== 'sitio1_desteto') return false;
           if (activeFilter !== 'all' && st !== activeFilter) return false;
           return true;
@@ -2556,11 +2610,11 @@
         varBody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--muted);">Sin insumos variables cargados. Haz clic en "+ Agregar Insumo Variable" (Alimento, Vacunas, Semen).</td></tr>`;
       } else {
         varBody.innerHTML = varRows.map(({ item, idx }) => {
-          const st = normalizeStage(item.stage);
+          const st = normalizeStage(item.stage, false);
           const statusVal = item.status || 'executed';
           const cat = (item.category === 'sanidad' || item.category === 'genetica') ? item.category : 'alimento';
           return `<tr class="insumo-card-row" data-item-id="${escapeHtml(item.id || '')}">
-            <td data-label="Sitio / Etapa">${buildStageSelect(idx, st, isPro)}</td>
+            <td data-label="Sitio / Etapa">${buildStageSelect(idx, st, isPro, false)}</td>
             <td data-label="Estado"><select onchange="updateInputItem(${idx}, 'status', this.value, true)">
               <option value="executed" ${statusVal === 'executed' ? 'selected' : ''}>Ejecutado</option>
               <option value="planned" ${statusVal === 'planned' ? 'selected' : ''}>Pendiente</option>
@@ -2584,11 +2638,11 @@
         fixBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted);">Sin costos fijos ni mano de obra cargados. Haz clic en "+ Agregar Mano de Obra / Fijo".</td></tr>`;
       } else {
         fixBody.innerHTML = fixRows.map(({ item, idx }) => {
-          const st = normalizeStage(item.stage);
+          const st = normalizeStage(item.stage, true);
           const statusVal = item.status || 'executed';
           const divVal = Math.max(1, parseFloat(item.annual_pigs_divisor) || 1);
           return `<tr class="insumo-card-row fixed-card" data-item-id="${escapeHtml(item.id || '')}">
-            <td data-label="Sitio / Etapa">${buildStageSelect(idx, st, isPro)}</td>
+            <td data-label="Sitio / Etapa">${buildStageSelect(idx, st, isPro, true)}</td>
             <td data-label="Estado"><select onchange="updateInputItem(${idx}, 'status', this.value, true)">
               <option value="executed" ${statusVal === 'executed' ? 'selected' : ''}>Ejecutado</option>
               <option value="planned" ${statusVal === 'planned' ? 'selected' : ''}>Pendiente</option>
@@ -2631,7 +2685,7 @@
         id: 'fix-' + Date.now(),
         farm_id: currentFarm.id,
         sort_order: farmInputs.length,
-        stage: 'sitio1_desteto',
+        stage: 'granja',
         status: 'executed',
         category: 'mano_obra_servicios',
         name: '',
@@ -2650,7 +2704,7 @@
     function updateInputItem(idx, field, val, shouldRerender = false) {
       const item = farmInputs[idx];
       if (!item) return;
-      if (userProfile.plan_tier !== 'pro' && field === 'stage') return;
+      if (userProfile.plan_tier !== 'pro' && field === 'stage' && !isFixedItem(item)) return;
       item[field] = val;
       if (shouldRerender) {
         renderInputsTables();
@@ -2669,14 +2723,177 @@
       scheduleSave();
     }
 
+    const GENETICS_CURVES = {
+      pietrain_duroc_f1: {
+        label: 'Pietrain × F1 Maternal (Hitos Base)',
+        hitosText: '21d ≥ 5.5 kg · 28d ≥ 6.5 kg · 70d (10 sem.) ≥ 28.0 kg · 150–170d ≥ 95–105 kg',
+        points: [
+          { day: 0, weight: 1.4 },
+          { day: 21, weight: 5.5 },
+          { day: 28, weight: 6.5 },
+          { day: 49, weight: 15.5 },
+          { day: 70, weight: 28.0 },
+          { day: 98, weight: 48.0 },
+          { day: 126, weight: 71.0 },
+          { day: 150, weight: 95.0 },
+          { day: 170, weight: 105.0 }
+        ]
+      },
+      topigs_terminal_f1: {
+        label: 'Topigs Norsvin / Duroc × Pietrain',
+        hitosText: '21d ≥ 5.8 kg · 28d ≥ 7.0 kg · 70d (10 sem.) ≥ 29.5 kg · 150–170d ≥ 98–108 kg',
+        points: [
+          { day: 0, weight: 1.45 },
+          { day: 21, weight: 5.8 },
+          { day: 28, weight: 7.0 },
+          { day: 49, weight: 16.5 },
+          { day: 70, weight: 29.5 },
+          { day: 98, weight: 50.0 },
+          { day: 126, weight: 73.5 },
+          { day: 150, weight: 98.0 },
+          { day: 170, weight: 108.0 }
+        ]
+      },
+      pietrain_puro_magro: {
+        label: 'Pietrain / Terminal Magro Alto',
+        hitosText: '21d ≥ 5.5 kg · 28d ≥ 6.5 kg · 70d (10 sem.) ≥ 28.0 kg · 150–170d ≥ 95–103 kg',
+        points: [
+          { day: 0, weight: 1.38 },
+          { day: 21, weight: 5.5 },
+          { day: 28, weight: 6.5 },
+          { day: 49, weight: 15.2 },
+          { day: 70, weight: 28.0 },
+          { day: 98, weight: 47.0 },
+          { day: 126, weight: 69.5 },
+          { day: 150, weight: 95.0 },
+          { day: 170, weight: 103.0 }
+        ]
+      }
+    };
+
+    function getExpectedWeightForAge(ageDays, curveKey) {
+      const d = Math.max(0, parseFloat(ageDays) || 0);
+      const curve = GENETICS_CURVES[curveKey] || GENETICS_CURVES.pietrain_duroc_f1;
+      const pts = curve.points;
+      if (d <= pts[0].day) return pts[0].weight;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        if (d >= a.day && d <= b.day) {
+          const span = Math.max(1, b.day - a.day);
+          const ratio = (d - a.day) / span;
+          return a.weight + ratio * (b.weight - a.weight);
+        }
+      }
+      const last = pts[pts.length - 1];
+      const prev = pts[pts.length - 2];
+      const dailySlope = (last.weight - prev.weight) / Math.max(1, last.day - prev.day);
+      return last.weight + Math.max(0, d - last.day) * dailySlope;
+    }
+
+    function onGeneticsCurveChange(curveKey) {
+      if (!currentFarm) return;
+      currentFarm.genetics_curve = curveKey || 'pietrain_duroc_f1';
+      renderWeighingsTable();
+      scheduleSave();
+    }
+
+    function renderGrowthCurveChart(enriched, curveKey) {
+      const canvas = document.getElementById('growthCurveChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      const curve = GENETICS_CURVES[curveKey] || GENETICS_CURVES.pietrain_duroc_f1;
+      const benchEl = document.getElementById('geneticsBenchmarkSummary');
+      if (benchEl) {
+        benchEl.textContent = `${curve.label}: ${curve.hitosText}`;
+      }
+
+      if (growthChartInstance) {
+        growthChartInstance.destroy();
+        growthChartInstance = null;
+      }
+
+      const validRows = (enriched || []).filter(r => (parseFloat(r.age_days) || 0) > 0 || (parseFloat(r.avg) || 0) > 0);
+      const maxAge = Math.max(170, ...validRows.map(r => parseFloat(r.age_days) || 0));
+      const refDataset = [];
+      for (let day = 0; day <= maxAge; day += 7) {
+        refDataset.push({ x: day, y: Number(getExpectedWeightForAge(day, curveKey).toFixed(1)) });
+      }
+      if (refDataset[refDataset.length - 1]?.x !== maxAge) {
+        refDataset.push({ x: maxAge, y: Number(getExpectedWeightForAge(maxAge, curveKey).toFixed(1)) });
+      }
+
+      const datasets = [
+        {
+          label: `Deber Ser — ${curve.label}`,
+          data: refDataset,
+          borderColor: '#d97706',
+          backgroundColor: 'rgba(217, 119, 6, 0.12)',
+          borderDash: [6, 4],
+          borderWidth: 2.2,
+          pointRadius: 2,
+          tension: 0.25,
+          fill: false
+        }
+      ];
+
+      if (validRows.length) {
+        const realDataset = validRows
+          .map((r, idx) => ({
+            x: (parseFloat(r.age_days) > 0) ? parseFloat(r.age_days) : ((idx + 1) * 14),
+            y: Number((parseFloat(r.avg) || 0).toFixed(1))
+          }))
+          .sort((a, b) => a.x - b.x);
+
+        datasets.push({
+          label: 'Peso Real del Lote (kg)',
+          data: realDataset,
+          borderColor: '#14532d',
+          backgroundColor: 'rgba(20, 83, 45, 0.18)',
+          borderWidth: 2.8,
+          pointRadius: 4.5,
+          pointBackgroundColor: '#14532d',
+          tension: 0.2,
+          fill: false
+        });
+      }
+
+      growthChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: { datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          parsing: false,
+          scales: {
+            x: {
+              type: 'linear',
+              title: { display: true, text: 'Edad / Días de Engorde (días)' },
+              min: 0
+            },
+            y: {
+              title: { display: true, text: 'Peso Vivo Promedio (kg)' },
+              min: 0
+            }
+          },
+          plugins: {
+            legend: { position: 'top' }
+          }
+        }
+      });
+    }
+
     function computeWeighingStats() {
       const rows = farmWeighings.filter(w => w.farm_id === currentFarm?.id);
-      if (!rows.length) return { hasValidConversion: false, count: 0, totalFeedKg: 0, totalGainKg: 0, cumulativeCa: 0, enriched: [] };
+      const curveKey = currentFarm?.genetics_curve || 'pietrain_duroc_f1';
+      if (!rows.length) return { hasValidConversion: false, count: 0, totalFeedKg: 0, totalGainKg: 0, cumulativeCa: 0, enriched: [], curveKey };
       const defHeads = Math.max(1, parseFloat(currentFarm?.direct_weaned_per_batch) || 1);
       let prevKg = null, cumGain = 0, cumFeed = 0, validSteps = 0;
 
       const enriched = rows.map((w, i) => {
+        const ageDays = Math.max(0, parseFloat(w.age_days) || 0);
         const avg = Math.max(0, parseFloat(w.avg_weight_kg) || 0);
+        const expectedWeight = ageDays > 0 ? getExpectedWeightForAge(ageDays, curveKey) : null;
+        const deltaWeight = expectedWeight !== null ? (avg - expectedWeight) : null;
         const heads = Math.max(1, parseFloat(w.head_count) || defHeads);
         const batchKg = avg * heads;
         const feedKg = Math.max(0, parseFloat(w.feed_kg) || 0);
@@ -2690,41 +2907,58 @@
           if (cumGain > 0 && cumFeed > 0) cumCa = cumFeed / cumGain;
         }
         prevKg = batchKg;
-        return { ...w, avg, heads, batchKg, feedKg, deaths, periodGainKg, periodCa, cumCa };
+        return { ...w, age_days: ageDays, avg, expectedWeight, deltaWeight, heads, batchKg, feedKg, deaths, periodGainKg, periodCa, cumCa };
       });
 
       const ok = validSteps > 0 && cumGain > 0 && cumFeed > 0;
-      return { hasValidConversion: ok, count: rows.length, totalFeedKg: cumFeed, totalGainKg: cumGain, cumulativeCa: ok ? cumFeed / cumGain : 0, enriched };
+      return { hasValidConversion: ok, count: rows.length, totalFeedKg: cumFeed, totalGainKg: cumGain, cumulativeCa: ok ? cumFeed / cumGain : 0, enriched, curveKey };
     }
 
     function renderWeighingsTable() {
       if (!currentFarm || userProfile.plan_tier !== 'pro') return;
+      const curveSel = document.getElementById('geneticsCurveSelect');
+      const curveKey = currentFarm.genetics_curve || 'pietrain_duroc_f1';
+      if (curveSel && curveSel.value !== curveKey) {
+        curveSel.value = curveKey;
+      }
+
       const stats = computeWeighingStats();
       const hint = document.getElementById('weighSummaryHint');
       if (hint) {
         hint.textContent = stats.hasValidConversion
           ? `CA real en cortes: ${stats.cumulativeCa.toFixed(2)} : 1 (${stats.totalFeedKg.toFixed(0)} kg / ${stats.totalGainKg.toFixed(0)} kg ganados)`
-          : 'Registra pesajes y alimento cada 7 o 15 días para calcular la CA real.';
+          : 'Registra edad/días, peso promedio y alimento cada 7 o 15 días para contrastar con el deber ser.';
       }
       const tbody = document.getElementById('weighingsTableBody');
       if (!tbody) return;
       if (!stats.enriched.length) {
-        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--muted);">Sin cortes registrados.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="14" style="text-align:center; color:var(--muted);">Sin cortes registrados.</td></tr>`;
+        renderGrowthCurveChart([], curveKey);
         return;
       }
-      tbody.innerHTML = stats.enriched.map((r, i) => `<tr class="weigh-card-row">
+      tbody.innerHTML = stats.enriched.map((r, i) => {
+        const expTxt = r.expectedWeight !== null ? `${r.expectedWeight.toFixed(1)} kg` : '—';
+        const devColor = r.deltaWeight === null ? 'var(--muted)' : (r.deltaWeight >= 0 ? 'var(--success)' : 'var(--danger)');
+        const devTxt = r.deltaWeight !== null ? `${r.deltaWeight >= 0 ? '+' : ''}${r.deltaWeight.toFixed(1)} kg` : '—';
+        return `<tr class="weigh-card-row">
         <td data-label="Corte / Etapa"><input type="text" value="${escapeHtml(r.period_label || '')}" placeholder="Ej. Corte 1 (Sem. 4)" onchange="updateWeighingRow(${i}, 'period_label', this.value)" /></td>
         <td data-label="Fecha de Pesaje"><input type="date" value="${escapeHtml(r.weigh_date || '')}" onchange="updateWeighingRow(${i}, 'weigh_date', this.value)" /></td>
+        <td class="num" data-label="Edad / Días Engorde"><input type="number" step="1" min="0" value="${r.age_days}" placeholder="Ej. 70" onchange="updateWeighingRow(${i}, 'age_days', Math.max(0, parseFloat(this.value)||0))" /></td>
         <td class="num" data-label="Peso Promedio (kg)"><input type="number" step="0.1" value="${r.avg}" onchange="updateWeighingRow(${i}, 'avg_weight_kg', parseFloat(this.value)||0)" /></td>
+        <td class="num card-metric-cell" data-label="Ref. Deber Ser (kg)" style="font-weight:600; color:#92400e;">${expTxt}</td>
+        <td class="num card-metric-cell" data-label="Desvío vs. Deber Ser" style="font-weight:700; color:${devColor};">${devTxt}</td>
         <td class="num" data-label="Cantidad de Cerdos"><input type="number" step="1" min="1" value="${r.heads}" onchange="updateWeighingRow(${i}, 'head_count', Math.max(1, parseFloat(this.value)||1))" /></td>
         <td class="num card-metric-cell" data-label="Peso Total del Lote (kg)" style="font-weight:600;">${r.batchKg.toFixed(1)} kg</td>
-        <td class="num" data-label="Alimento Consumido (kg)"><input type="number" step="0.5" value="${r.feedKg}" onchange="updateWeighingRow(${i}, 'feed_kg', Math.max(0, parseFloat(this.value)||0))" /></td>
+        <td class="num" data-label="Alimento Consumido (kg)"><input type="number" step="0.5" value="${r.feed_kg}" onchange="updateWeighingRow(${i}, 'feed_kg', Math.max(0, parseFloat(this.value)||0))" /></td>
         <td class="num" data-label="Bajas en el Período"><input type="number" step="1" min="0" value="${r.deaths}" onchange="updateWeighingRow(${i}, 'deaths_period', Math.max(0, parseFloat(this.value)||0))" /></td>
         <td class="num card-metric-cell" data-label="Ganancia del Corte (kg)">${i === 0 ? '—' : (r.periodGainKg >= 0 ? '+' : '') + r.periodGainKg.toFixed(1) + ' kg'}</td>
         <td class="num card-metric-cell" data-label="CA del Corte">${r.periodCa !== null ? r.periodCa.toFixed(2) + ' : 1' : '—'}</td>
         <td class="num card-metric-cell" data-label="CA Acumulada" style="font-weight:700; color:var(--primary);">${r.cumCa !== null ? r.cumCa.toFixed(2) + ' : 1' : '—'}</td>
         <td class="card-delete-cell"><button type="button" class="btn-danger-text" onclick="deleteWeighingRow(${i})">✕ Eliminar</button></td>
-      </tr>`).join('');
+      </tr>`;
+      }).join('');
+
+      renderGrowthCurveChart(stats.enriched, curveKey);
     }
 
     function addWeighingRow() {
@@ -2734,7 +2968,7 @@
       farmWeighings.push({
         id: 'wgh-' + Date.now(), farm_id: currentFarm.id, sort_order: farmWeighings.length,
         period_label: n === 1 ? 'Entrada / Destete' : `Corte ${n - 1}`,
-        weigh_date: '', avg_weight_kg: 0, head_count: 0, feed_kg: 0, deaths_period: 0
+        weigh_date: '', age_days: n === 1 ? 21 : (21 + (n - 1) * 14), avg_weight_kg: 0, head_count: 0, feed_kg: 0, deaths_period: 0
       });
       renderWeighingsTable();
       recalculate();
@@ -2786,17 +3020,26 @@
 
       farmInputs.forEach(item => {
         const sub = calcRowSubtotal(item);
-        const cat = isFixedItem(item)
+        const fixed = isFixedItem(item);
+        const cat = fixed
           ? 'mano_obra_servicios'
           : (totals.sitio1[item.category] !== undefined ? item.category : 'alimento');
-        const st = normalizeStage(item.stage);
-        if (st === 'sitio1_desteto') {
+        const st = normalizeStage(item.stage, fixed);
+        if (fixed && st === 'granja') {
+          const share = sub / 3;
+          totals.sitio1[cat] += share;
+          if ((item.status || 'executed') !== 'executed') cashPlanS1 += share;
+          if (isPro) {
+            totals.sitio2[cat] += share;
+            totals.sitio3[cat] += share;
+          }
+        } else if (st === 'sitio1_desteto') {
           totals.sitio1[cat] += sub;
           if ((item.status || 'executed') !== 'executed') cashPlanS1 += sub;
         } else if (isPro) {
           const bucket = st === 'sitio2_precebo' ? totals.sitio2 : totals.sitio3;
           bucket[cat] += sub;
-          if (cat === 'alimento' && !isFixedItem(item)) postWeanSacks += parseFloat(item.units_used) || 0;
+          if (cat === 'alimento' && !fixed) postWeanSacks += parseFloat(item.units_used) || 0;
         }
       });
 
@@ -3379,11 +3622,12 @@
         ['Etapa', 'Tipo', 'Rubro', 'Concepto', 'Estado', 'Subtotal Banda ($)']
       ];
       farmInputs.forEach(item => {
-        const st = normalizeStage(item.stage);
-        if (!m.isPro && st !== 'sitio1_desteto') return;
+        const fixed = isFixedItem(item);
+        const st = normalizeStage(item.stage, fixed);
+        if (!m.isPro && st !== 'sitio1_desteto' && !(fixed && st === 'granja')) return;
         insumosData.push([
-          st === 'sitio1_desteto' ? 'Sitio 1' : (st === 'sitio2_precebo' ? 'Sitio 2' : 'Sitio 3'),
-          isFixedItem(item) ? 'Fijo / MO' : 'Variable',
+          st === 'granja' ? 'Granja (1/3 c/u)' : (st === 'sitio1_desteto' ? 'Sitio 1' : (st === 'sitio2_precebo' ? 'Sitio 2' : 'Sitio 3')),
+          fixed ? 'Fijo / MO' : 'Variable',
           item.category || '',
           item.name || '',
           item.status === 'planned' ? 'Pendiente' : 'Ejecutado',
@@ -3391,7 +3635,7 @@
         ]);
       });
       const wsInsumos = XLSX.utils.aoa_to_sheet(insumosData);
-      wsInsumos['!cols'] = [{ wch: 12 }, { wch: 14 }, { wch: 22 }, { wch: 34 }, { wch: 14 }, { wch: 18 }];
+      wsInsumos['!cols'] = [{ wch: 18 }, { wch: 14 }, { wch: 22 }, { wch: 34 }, { wch: 14 }, { wch: 18 }];
       XLSX.utils.book_append_sheet(wb, wsInsumos, 'Insumos y MO');
 
       const safeName = ((currentFarm.name || 'granja').toLowerCase().replace(/[^a-z0-9]+/gi, '_')) || 'granja';
@@ -3446,6 +3690,7 @@
                 buy_external_piglets: false,
                 external_piglet_cost: 0,
                 madres_manual_override: false,
+                genetics_curve: 'pietrain_duroc_f1',
                 params: getBlankParams()
               }];
               localStorage.setItem(storageKey, JSON.stringify({ farms, farmInputs, farmWeighings }));
