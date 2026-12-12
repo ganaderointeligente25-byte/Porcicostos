@@ -984,6 +984,7 @@
                 <div style="min-width:215px;">
                   <label for="geneticsCurveSelect" style="font-size:0.7rem; margin-bottom:0.15rem;">Genética / Cruce de Referencia</label>
                   <select id="geneticsCurveSelect" onchange="onGeneticsCurveChange(this.value)">
+                    <option value="duroc_f1_maternal">Duroc × F1 Maternal (≥7 kg @ 28d · ~100 kg @ 135–150d)</option>
                     <option value="pietrain_duroc_f1">Pietrain × F1 Maternal (Hitos Base)</option>
                     <option value="topigs_terminal_f1">Topigs Norsvin / Duroc × Pietrain</option>
                     <option value="pietrain_puro_magro">Pietrain / Terminal Magro Alto</option>
@@ -2226,6 +2227,15 @@
       }
 
       currentFarm = farms[0];
+      if (supabaseClient && navigator.onLine && emailVal) {
+        try {
+          const { data: authData } = await supabaseClient.auth.getUser();
+          if (authData?.user?.id) {
+            const cloudState = await pullCloudState(authData.user.id);
+            applyCloudSnapshotIfNewer(cloudState);
+          }
+        } catch (_) {}
+      }
       await syncSubscriptionFromSupabase();
       showApp();
       selectFarm(farms[0].id);
@@ -2525,16 +2535,91 @@
       persistLocalData();
     }
 
+    async function pushCloudState(fullSnapshot) {
+      if (!supabaseClient || !navigator.onLine) return;
+      try {
+        const { data: authData } = await supabaseClient.auth.getUser();
+        const user = authData?.user;
+        if (!user || !fullSnapshot) return;
+
+        const { error } = await supabaseClient
+          .from('farm_sync_state')
+          .upsert({
+            user_id: user.id,
+            payload: fullSnapshot,
+            updated_at: fullSnapshot.updated_at || new Date().toISOString()
+          }, { onConflict: 'user_id' });
+
+        if (error) {
+          console.warn('Error al subir respaldo a Supabase:', error.message);
+          return;
+        }
+
+        const statusEl = document.getElementById('saveStatus');
+        if (statusEl) statusEl.textContent = 'Guardado en equipo y nube ✓';
+      } catch (err) {
+        console.warn('Sincronización en nube pospuesta:', err);
+      }
+    }
+
+    async function pullCloudState(userId) {
+      if (!supabaseClient || !navigator.onLine || !userId) return null;
+      try {
+        const { data, error } = await supabaseClient
+          .from('farm_sync_state')
+          .select('payload, updated_at')
+          .eq('user_id', userId)
+          .maybeSingle();
+
+        if (error || !data || !data.payload) return null;
+        return {
+          ...data.payload,
+          updated_at: data.payload.updated_at || data.updated_at
+        };
+      } catch (err) {
+        console.warn('No se pudo descargar el estado desde Supabase:', err);
+        return null;
+      }
+    }
+
+    function applyCloudSnapshotIfNewer(cloudState) {
+      if (!cloudState || !Array.isArray(cloudState.farms) || !cloudState.farms.length) return false;
+      const storageKey = getCurrentStorageKey();
+      const localSaved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      const localUpdatedMs = localSaved.updated_at ? Date.parse(localSaved.updated_at) : 0;
+      const cloudUpdatedMs = cloudState.updated_at ? Date.parse(cloudState.updated_at) : 0;
+      const hasLocalFarms = Array.isArray(localSaved.farms) && localSaved.farms.length > 0;
+
+      if (!hasLocalFarms || (cloudUpdatedMs > 0 && cloudUpdatedMs >= localUpdatedMs)) {
+        const mergedSnapshot = {
+          farms: cloudState.farms,
+          farmInputs: Array.isArray(cloudState.farmInputs) ? cloudState.farmInputs : [],
+          farmWeighings: Array.isArray(cloudState.farmWeighings) ? cloudState.farmWeighings : [],
+          updated_at: cloudState.updated_at || new Date().toISOString()
+        };
+        farms = mergedSnapshot.farms;
+        farmInputs = mergedSnapshot.farmInputs;
+        farmWeighings = mergedSnapshot.farmWeighings;
+        currentFarm = farms[0];
+        localStorage.setItem(storageKey, JSON.stringify(mergedSnapshot));
+        return true;
+      }
+      return false;
+    }
+
     function persistLocalData() {
       if (!currentFarm) return;
       const storageKey = getCurrentStorageKey();
       const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
-      localStorage.setItem(storageKey, JSON.stringify({
+      const nextSnapshot = {
         farms,
         farmInputs: (saved.farmInputs || []).filter(i => i.farm_id !== currentFarm.id).concat(farmInputs.filter(i => i.farm_id === currentFarm.id)),
-        farmWeighings: (saved.farmWeighings || []).filter(w => w.farm_id !== currentFarm.id).concat(farmWeighings.filter(w => w.farm_id === currentFarm.id))
-      }));
+        farmWeighings: (saved.farmWeighings || []).filter(w => w.farm_id !== currentFarm.id).concat(farmWeighings.filter(w => w.farm_id === currentFarm.id)),
+        updated_at: new Date().toISOString()
+      };
+      localStorage.setItem(storageKey, JSON.stringify(nextSnapshot));
       document.getElementById('saveStatus').textContent = 'Guardado en equipo ✓';
+      pushCloudState(nextSnapshot);
     }
 
     function isFixedItem(item) {
@@ -2724,6 +2809,22 @@
     }
 
     const GENETICS_CURVES = {
+      duroc_f1_maternal: {
+        label: 'Duroc × F1 Maternal',
+        hitosText: '28d ≥ 7.0 kg · 70d (10 sem.) ≥ 28.5 kg · 135–150d ≈ 100 kg',
+        points: [
+          { day: 0, weight: 1.45 },
+          { day: 21, weight: 5.7 },
+          { day: 28, weight: 7.0 },
+          { day: 49, weight: 16.5 },
+          { day: 70, weight: 28.5 },
+          { day: 98, weight: 51.0 },
+          { day: 120, weight: 72.0 },
+          { day: 135, weight: 88.0 },
+          { day: 150, weight: 100.0 },
+          { day: 165, weight: 112.0 }
+        ]
+      },
       pietrain_duroc_f1: {
         label: 'Pietrain × F1 Maternal (Hitos Base)',
         hitosText: '21d ≥ 5.5 kg · 28d ≥ 6.5 kg · 70d (10 sem.) ≥ 28.0 kg · 150–170d ≥ 95–105 kg',
@@ -3696,6 +3797,10 @@
               localStorage.setItem(storageKey, JSON.stringify({ farms, farmInputs, farmWeighings }));
             }
             currentFarm = farms[0];
+            try {
+              const cloudState = await pullCloudState(data.session.user.id);
+              applyCloudSnapshotIfNewer(cloudState);
+            } catch (_) {}
             await syncSubscriptionFromSupabase();
             if (!isPasswordRecoveryMode) {
               showApp();
