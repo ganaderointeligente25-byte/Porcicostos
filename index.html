@@ -2516,6 +2516,16 @@
       renderInputsTables();
     }
 
+    function updateInputRowSubtotalDom(item) {
+      if (!item || !item.id) return;
+      const rowEl = document.querySelector(`tr[data-item-id="${item.id}"]`);
+      if (!rowEl) return;
+      const subCell = rowEl.querySelector('.card-subtotal-cell');
+      if (subCell) {
+        subCell.textContent = `$${calcRowSubtotal(item).toFixed(2)}`;
+      }
+    }
+
     function renderInputsTables() {
       const isPro = userProfile.plan_tier === 'pro';
       const varBody = document.getElementById('variableInputsTableBody');
@@ -2549,21 +2559,21 @@
           const st = normalizeStage(item.stage);
           const statusVal = item.status || 'executed';
           const cat = (item.category === 'sanidad' || item.category === 'genetica') ? item.category : 'alimento';
-          return `<tr class="insumo-card-row">
+          return `<tr class="insumo-card-row" data-item-id="${escapeHtml(item.id || '')}">
             <td data-label="Sitio / Etapa">${buildStageSelect(idx, st, isPro)}</td>
-            <td data-label="Estado"><select onchange="updateInputItem(${idx}, 'status', this.value)">
+            <td data-label="Estado"><select onchange="updateInputItem(${idx}, 'status', this.value, true)">
               <option value="executed" ${statusVal === 'executed' ? 'selected' : ''}>Ejecutado</option>
               <option value="planned" ${statusVal === 'planned' ? 'selected' : ''}>Pendiente</option>
             </select></td>
-            <td data-label="Rubro"><select onchange="updateInputItem(${idx}, 'category', this.value)">
+            <td data-label="Rubro"><select onchange="updateInputItem(${idx}, 'category', this.value, true)">
               <option value="alimento" ${cat === 'alimento' ? 'selected' : ''}>Alimento</option>
               <option value="sanidad" ${cat === 'sanidad' ? 'selected' : ''}>Sanidad</option>
               <option value="genetica" ${cat === 'genetica' ? 'selected' : ''}>Genética</option>
             </select></td>
-            <td data-label="Concepto"><input type="text" value="${escapeHtml(item.name)}" placeholder="Ej. Saco Gestación" onchange="updateInputItem(${idx}, 'name', this.value)" /></td>
-            <td class="num" data-label="Costo por Envase ($)"><input type="number" step="0.01" min="0" value="${item.package_cost}" onchange="updateInputItem(${idx}, 'package_cost', parseFloat(this.value)||0)" /></td>
-            <td class="num" data-label="Unidades / Dosis por Envase"><input type="number" step="1" min="1" value="${item.package_units}" onchange="updateInputItem(${idx}, 'package_units', Math.max(1, parseFloat(this.value)||1))" /></td>
-            <td class="num" data-label="Cantidad Usada en Banda"><input type="number" step="0.01" min="0" value="${item.units_used}" onchange="updateInputItem(${idx}, 'units_used', parseFloat(this.value)||0)" /></td>
+            <td data-label="Concepto"><input type="text" value="${escapeHtml(item.name)}" placeholder="Ej. Saco Gestación" oninput="updateInputItem(${idx}, 'name', this.value, false)" onchange="updateInputItem(${idx}, 'name', this.value, false)" /></td>
+            <td class="num" data-label="Costo por Envase ($)"><input type="number" step="0.01" min="0" value="${item.package_cost}" oninput="updateInputItem(${idx}, 'package_cost', parseFloat(this.value)||0, false)" onchange="updateInputItem(${idx}, 'package_cost', parseFloat(this.value)||0, false)" /></td>
+            <td class="num" data-label="Unidades / Dosis por Envase"><input type="number" step="1" min="1" value="${item.package_units}" oninput="updateInputItem(${idx}, 'package_units', Math.max(1, parseFloat(this.value)||1), false)" onchange="updateInputItem(${idx}, 'package_units', Math.max(1, parseFloat(this.value)||1), false)" /></td>
+            <td class="num" data-label="Cantidad Usada en Banda"><input type="number" step="0.01" min="0" value="${item.units_used}" oninput="updateInputItem(${idx}, 'units_used', parseFloat(this.value)||0, false)" onchange="updateInputItem(${idx}, 'units_used', parseFloat(this.value)||0, false)" /></td>
             <td class="num card-subtotal-cell" data-label="Subtotal Banda" style="font-weight:700; color:var(--primary);">$${calcRowSubtotal(item).toFixed(2)}</td>
             <td class="card-delete-cell"><button type="button" class="btn-danger-text" onclick="deleteInputRow(${idx})">✕ Eliminar</button></td>
           </tr>`;
@@ -2577,15 +2587,15 @@
           const st = normalizeStage(item.stage);
           const statusVal = item.status || 'executed';
           const divVal = Math.max(1, parseFloat(item.annual_pigs_divisor) || 1);
-          return `<tr class="insumo-card-row fixed-card">
+          return `<tr class="insumo-card-row fixed-card" data-item-id="${escapeHtml(item.id || '')}">
             <td data-label="Sitio / Etapa">${buildStageSelect(idx, st, isPro)}</td>
-            <td data-label="Estado"><select onchange="updateInputItem(${idx}, 'status', this.value)">
+            <td data-label="Estado"><select onchange="updateInputItem(${idx}, 'status', this.value, true)">
               <option value="executed" ${statusVal === 'executed' ? 'selected' : ''}>Ejecutado</option>
               <option value="planned" ${statusVal === 'planned' ? 'selected' : ''}>Pendiente</option>
             </select></td>
-            <td data-label="Concepto"><input type="text" value="${escapeHtml(item.name)}" placeholder="Ej. 2 Operarios Granja" onchange="updateInputItem(${idx}, 'name', this.value)" /></td>
-            <td class="num" data-label="Gasto Anual ($)"><input type="number" step="1" min="0" value="${item.annual_cost}" onchange="updateInputItem(${idx}, 'annual_cost', parseFloat(this.value)||0)" /></td>
-            <td class="num" data-label="Bandas / Lotes por Año"><input type="number" step="1" min="1" value="${divVal}" onchange="updateInputItem(${idx}, 'annual_pigs_divisor', Math.max(1, parseFloat(this.value)||1))" /></td>
+            <td data-label="Concepto"><input type="text" value="${escapeHtml(item.name)}" placeholder="Ej. 2 Operarios Granja" oninput="updateInputItem(${idx}, 'name', this.value, false)" onchange="updateInputItem(${idx}, 'name', this.value, false)" /></td>
+            <td class="num" data-label="Gasto Anual ($)"><input type="number" step="1" min="0" value="${item.annual_cost}" oninput="updateInputItem(${idx}, 'annual_cost', parseFloat(this.value)||0, false)" onchange="updateInputItem(${idx}, 'annual_cost', parseFloat(this.value)||0, false)" /></td>
+            <td class="num" data-label="Bandas / Lotes por Año"><input type="number" step="1" min="1" value="${divVal}" oninput="updateInputItem(${idx}, 'annual_pigs_divisor', Math.max(1, parseFloat(this.value)||1), false)" onchange="updateInputItem(${idx}, 'annual_pigs_divisor', Math.max(1, parseFloat(this.value)||1), false)" /></td>
             <td class="num card-subtotal-cell" data-label="Costo por Banda" style="font-weight:700; color:#92400e;">$${calcRowSubtotal(item).toFixed(2)}</td>
             <td class="card-delete-cell"><button type="button" class="btn-danger-text" onclick="deleteInputRow(${idx})">✕ Eliminar</button></td>
           </tr>`;
@@ -2637,12 +2647,16 @@
       recalculate();
     }
 
-    function updateInputItem(idx, field, val) {
+    function updateInputItem(idx, field, val, shouldRerender = false) {
       const item = farmInputs[idx];
       if (!item) return;
       if (userProfile.plan_tier !== 'pro' && field === 'stage') return;
       item[field] = val;
-      renderInputsTables();
+      if (shouldRerender) {
+        renderInputsTables();
+      } else {
+        updateInputRowSubtotalDom(item);
+      }
       recalculate();
       scheduleSave();
     }
@@ -3453,10 +3467,25 @@
       }
     });
 
+    let lastResizeWidth = window.innerWidth;
+
     window.addEventListener('resize', () => {
-      if (currentFarm && !document.getElementById('tab-insumos')?.classList.contains('hidden')) {
-        renderInputsTables();
+      const newWidth = window.innerWidth;
+      const widthChanged = newWidth !== lastResizeWidth;
+      lastResizeWidth = newWidth;
+
+      if (!currentFarm || document.getElementById('tab-insumos')?.classList.contains('hidden')) {
+        return;
       }
+
+      if (!widthChanged) return;
+
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl.closest('#tab-insumos')) {
+        return;
+      }
+
+      renderInputsTables();
     });
   </script>
 </body>
