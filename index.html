@@ -660,7 +660,7 @@
       <small class="hint">Usa tu correo y contraseña para guardar tu cuenta y activar tu Plan Pro.</small>
     </div>
 
-    <button type="button" id="enterAppBtn" class="btn-primary" style="margin-top:0.35rem; font-size:0.95rem;" onclick="enterAppLocal(false)">
+    <button type="button" id="enterAppBtn" class="btn-primary" style="margin-top:0.35rem; font-size:0.95rem;" onclick="enterAppLocal()">
       Entrar a Calcular Costos
     </button>
     <small class="hint" style="text-align:center; margin-top:0.35rem;">
@@ -672,7 +672,10 @@
       <label for="newPasswordInput" style="display:block; margin-bottom:0.35rem; font-size:0.85rem; font-weight:600;">
         Nueva Contraseña
       </label>
-      <input type="password" id="newPasswordInput" placeholder="Escribe tu nueva contraseña (mínimo 6 caracteres)" autocomplete="new-password" style="width:100%; margin-bottom:0.5rem;" />
+      <div class="password-wrap" style="margin-bottom:0.5rem;">
+        <input type="password" id="newPasswordInput" placeholder="Escribe tu nueva contraseña (mínimo 6 caracteres)" autocomplete="new-password" style="width:100%;" />
+        <button type="button" id="toggleNewPassBtn" class="eye-btn" aria-label="Mostrar u ocultar nueva contraseña" onclick="togglePasswordVisibility('newPasswordInput', 'toggleNewPassBtn')">👁</button>
+      </div>
       <button type="button" id="saveNewPasswordBtn" class="btn-primary" onclick="handleUpdatePassword()" style="width:100%;">
         Guardar Nueva Contraseña
       </button>
@@ -1943,6 +1946,7 @@
 
         if (currentFarm && profile.farm_name && !currentFarm.name) {
           currentFarm.name = profile.farm_name;
+          persistLocalData();
           renderFarmSelector();
           populateForm();
         }
@@ -2167,9 +2171,10 @@
         }];
         farmInputs = [];
         farmWeighings = [];
-        persistLocalData();
+        localStorage.setItem(storageKey, JSON.stringify({ farms, farmInputs, farmWeighings }));
       }
 
+      currentFarm = farms[0];
       await syncSubscriptionFromSupabase();
       showApp();
       selectFarm(farms[0].id);
@@ -2271,7 +2276,13 @@
         madres_manual_override: false,
         params: getBlankParams()
       });
-      persistLocalData();
+      const storageKey = getCurrentStorageKey();
+      const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      localStorage.setItem(storageKey, JSON.stringify({
+        farms,
+        farmInputs: saved.farmInputs || [],
+        farmWeighings: saved.farmWeighings || []
+      }));
       renderFarmSelector();
       selectFarm(id);
     }
@@ -2663,7 +2674,7 @@
           cumFeed += feedKg;
           if (periodGainKg > 0 && feedKg > 0) { periodCa = feedKg / periodGainKg; validSteps++; }
           if (cumGain > 0 && cumFeed > 0) cumCa = cumFeed / cumGain;
-        } else { cumFeed += feedKg; }
+        }
         prevKg = batchKg;
         return { ...w, avg, heads, batchKg, feedKg, deaths, periodGainKg, periodCa, cumCa };
       });
@@ -3192,7 +3203,7 @@
         const pct = granTotal > 0 ? ((f.total / granTotal) * 100).toFixed(1) + '%' : '0.0%';
         return `
           <tr>
-            <td><strong>${f.label}</strong></td>
+            <td><strong>${escapeHtml(f.label)}</strong></td>
             <td style="text-align:right;">$${f.s1.toFixed(2)}</td>
             ${m.isPro ? `<td style="text-align:right;">$${f.s2.toFixed(2)}</td><td style="text-align:right;">$${f.s3.toFixed(2)}</td>` : ''}
             <td style="text-align:right; font-weight:700;">$${f.total.toFixed(2)}</td>
@@ -3203,10 +3214,10 @@
 
       const diagRows = diagnosticosPro.map(d => `
         <tr>
-          <td><strong>${d.rubro}</strong></td>
-          <td>${d.mayorSitio}</td>
-          <td>${d.diagnostico}</td>
-          <td>${d.sugerencia}</td>
+          <td><strong>${escapeHtml(d.rubro)}</strong></td>
+          <td>${escapeHtml(d.mayorSitio)}</td>
+          <td>${escapeHtml(d.diagnostico)}</td>
+          <td>${escapeHtml(d.sugerencia)}</td>
         </tr>
       `).join('');
 
@@ -3347,6 +3358,7 @@
       }
 
       const wsResumen = XLSX.utils.aoa_to_sheet(resumenData);
+      wsResumen['!cols'] = [{ wch: 34 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }];
       XLSX.utils.book_append_sheet(wb, wsResumen, 'Resumen');
 
       const insumosData = [
@@ -3365,6 +3377,7 @@
         ]);
       });
       const wsInsumos = XLSX.utils.aoa_to_sheet(insumosData);
+      wsInsumos['!cols'] = [{ wch: 12 }, { wch: 14 }, { wch: 22 }, { wch: 34 }, { wch: 14 }, { wch: 18 }];
       XLSX.utils.book_append_sheet(wb, wsInsumos, 'Insumos y MO');
 
       const safeName = ((currentFarm.name || 'granja').toLowerCase().replace(/[^a-z0-9]+/gi, '_')) || 'granja';
@@ -3421,8 +3434,9 @@
                 madres_manual_override: false,
                 params: getBlankParams()
               }];
-              persistLocalData();
+              localStorage.setItem(storageKey, JSON.stringify({ farms, farmInputs, farmWeighings }));
             }
+            currentFarm = farms[0];
             await syncSubscriptionFromSupabase();
             if (!isPasswordRecoveryMode) {
               showApp();
